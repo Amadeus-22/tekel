@@ -173,33 +173,16 @@ func TestAlertingIsOffWithoutASender(t *testing.T) {
 	if got, alerts, err = alerting(cfg, store, slog.New(slog.DiscardHandler), metrics.New()); err != nil || alerts == nil || got == store {
 		t.Fatalf("alerting with Telegram = %v, %v, %v; want a notifier wrapping the store", got, alerts, err)
 	}
+	cfg.WebhookURL = "https://example.test/hook"
+	var names []string
+	for _, s := range buildSenders(cfg, nil) {
+		names = append(names, s.Name())
+	}
+	if want := "webhook telegram"; strings.Join(names, " ") != want {
+		t.Errorf("senders = %v, want %s", names, want)
+	}
 }
 
 type nopStore struct{}
 
 func (*nopStore) Save(context.Context, domain.Incident) error { return nil }
-
-func TestAlertSendersTable(t *testing.T) {
-	names := map[string]bool{}
-	for _, o := range alertSenders {
-		if o.name == "" || o.build == nil || names[o.name] {
-			t.Errorf("alert sender %q is incomplete or repeated", o.name)
-		}
-		names[o.name] = true
-	}
-	cfg, err := config.Load(func(string) (string, bool) { return "", false }, sourceConfigs())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := senders(cfg, nil); len(got) != 0 {
-		t.Errorf("senders by default = %v, want none", got)
-	}
-	cfg.WebhookURL, cfg.TelegramBotToken, cfg.TelegramChatID = "https://example.test/hook", "t", "c"
-	var got []string
-	for _, s := range senders(cfg, nil) {
-		got = append(got, s.Name())
-	}
-	if want := "webhook telegram"; strings.Join(got, " ") != want {
-		t.Errorf("senders = %v, want %s", got, want)
-	}
-}
