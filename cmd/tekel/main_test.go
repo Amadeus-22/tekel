@@ -179,11 +179,11 @@ type nopStore struct{}
 
 func (*nopStore) Save(context.Context, domain.Incident) error { return nil }
 
-func TestOutputsTable(t *testing.T) {
+func TestAlertSendersTable(t *testing.T) {
 	names := map[string]bool{}
-	for _, o := range outputs {
-		if o.name == "" || o.sender == nil || names[o.name] {
-			t.Errorf("output %q is incomplete or repeated", o.name)
+	for _, o := range alertSenders {
+		if o.name == "" || o.build == nil || names[o.name] {
+			t.Errorf("alert sender %q is incomplete or repeated", o.name)
 		}
 		names[o.name] = true
 	}
@@ -191,12 +191,12 @@ func TestOutputsTable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := alertSenders(cfg, nil); len(got) != 0 {
+	if got := senders(cfg, nil); len(got) != 0 {
 		t.Errorf("senders by default = %v, want none", got)
 	}
 	cfg.WebhookURL, cfg.TelegramBotToken, cfg.TelegramChatID = "https://example.test/hook", "t", "c"
 	var got []string
-	for _, s := range alertSenders(cfg, nil) {
+	for _, s := range senders(cfg, nil) {
 		got = append(got, s.Name())
 	}
 	if want := "webhook telegram"; strings.Join(got, " ") != want {
