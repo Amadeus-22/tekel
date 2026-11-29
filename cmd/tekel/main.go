@@ -24,7 +24,6 @@ import (
 	"github.com/Amadeus-22/tekel/internal/adapter/cmc"
 	"github.com/Amadeus-22/tekel/internal/adapter/httpapi"
 	"github.com/Amadeus-22/tekel/internal/adapter/leanfs"
-	"github.com/Amadeus-22/tekel/internal/adapter/notify"
 	"github.com/Amadeus-22/tekel/internal/adapter/sqlite"
 	"github.com/Amadeus-22/tekel/internal/adapter/wsconn"
 	"github.com/Amadeus-22/tekel/internal/app"
@@ -129,22 +128,6 @@ func run(ctx context.Context, lookup config.Lookup, stdout io.Writer) error {
 	err = g.Wait()
 	log.Info("tekel stopped", "error", fmt.Sprint(err))
 	return err
-}
-
-// alerting wraps the incident store with notifications when a sender is
-// configured; with none it returns the store itself and makes no connection.
-func alerting(cfg config.Config, store app.IncidentStore, log *slog.Logger, m *metrics.Metrics) (app.IncidentStore, *notify.Store, error) {
-	senders := alertSenders(cfg, &http.Client{Timeout: 15 * time.Second})
-	if len(senders) == 0 || len(cfg.AlertKinds) == 0 {
-		return store, nil, nil
-	}
-	nc := notify.DefaultConfig()
-	nc.Kinds, nc.Logger, nc.Count = cfg.AlertKinds, log, m.Alert
-	n, err := notify.New(store, senders, nc)
-	if err != nil {
-		return nil, nil, err
-	}
-	return n, n, nil
 }
 
 // referenceCheck compares trades with CoinMarketCap prices when an API key is
