@@ -11,36 +11,16 @@ import (
 	"github.com/Amadeus-22/tekel/internal/platform/metrics"
 )
 
-// alertSender is one place alerts can go. build returns nil when the sender
-// is not configured. Adding a sender: its type in internal/adapter/notify,
-// its variables and validation in internal/platform/config, one row here.
-type alertSender struct {
-	name  string
-	build func(cfg config.Config, client *http.Client) notify.Sender
-}
-
-var alertSenders = []alertSender{
-	{"webhook", func(cfg config.Config, client *http.Client) notify.Sender {
-		if cfg.WebhookURL == "" {
-			return nil
-		}
-		return notify.Webhook{URL: cfg.WebhookURL, Client: client}
-	}},
-	{"telegram", func(cfg config.Config, client *http.Client) notify.Sender {
-		if cfg.TelegramBotToken == "" {
-			return nil
-		}
-		return notify.Telegram{Token: cfg.TelegramBotToken, ChatID: cfg.TelegramChatID, Client: client}
-	}},
-}
-
-// senders returns the configured alert senders, in table order.
-func senders(cfg config.Config, client *http.Client) []notify.Sender {
+// buildSenders returns the configured alert senders. Adding a sender: its
+// type in internal/adapter/notify, its variables and validation in
+// internal/platform/config, one "if" here.
+func buildSenders(cfg config.Config, client *http.Client) []notify.Sender {
 	var out []notify.Sender
-	for _, s := range alertSenders {
-		if built := s.build(cfg, client); built != nil {
-			out = append(out, built)
-		}
+	if cfg.WebhookURL != "" {
+		out = append(out, notify.Webhook{URL: cfg.WebhookURL, Client: client})
+	}
+	if cfg.TelegramBotToken != "" {
+		out = append(out, notify.Telegram{Token: cfg.TelegramBotToken, ChatID: cfg.TelegramChatID, Client: client})
 	}
 	return out
 }
@@ -48,7 +28,7 @@ func senders(cfg config.Config, client *http.Client) []notify.Sender {
 // alerting wraps the incident store with notifications when a sender is
 // configured; with none it returns the store itself and makes no connection.
 func alerting(cfg config.Config, store app.IncidentStore, log *slog.Logger, m *metrics.Metrics) (app.IncidentStore, *notify.Store, error) {
-	ss := senders(cfg, &http.Client{Timeout: 15 * time.Second})
+	ss := buildSenders(cfg, &http.Client{Timeout: 15 * time.Second})
 	if len(ss) == 0 || len(cfg.AlertKinds) == 0 {
 		return store, nil, nil
 	}
