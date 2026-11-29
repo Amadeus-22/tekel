@@ -178,3 +178,28 @@ func TestAlertingIsOffWithoutASender(t *testing.T) {
 type nopStore struct{}
 
 func (*nopStore) Save(context.Context, domain.Incident) error { return nil }
+
+func TestOutputsTable(t *testing.T) {
+	names := map[string]bool{}
+	for _, o := range outputs {
+		if o.name == "" || o.sender == nil || names[o.name] {
+			t.Errorf("output %q is incomplete or repeated", o.name)
+		}
+		names[o.name] = true
+	}
+	cfg, err := config.Load(func(string) (string, bool) { return "", false }, sourceConfigs())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := alertSenders(cfg, nil); len(got) != 0 {
+		t.Errorf("senders by default = %v, want none", got)
+	}
+	cfg.WebhookURL, cfg.TelegramBotToken, cfg.TelegramChatID = "https://example.test/hook", "t", "c"
+	var got []string
+	for _, s := range alertSenders(cfg, nil) {
+		got = append(got, s.Name())
+	}
+	if want := "webhook telegram"; strings.Join(got, " ") != want {
+		t.Errorf("senders = %v, want %s", got, want)
+	}
+}

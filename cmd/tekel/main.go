@@ -134,14 +134,7 @@ func run(ctx context.Context, lookup config.Lookup, stdout io.Writer) error {
 // alerting wraps the incident store with notifications when a sender is
 // configured; with none it returns the store itself and makes no connection.
 func alerting(cfg config.Config, store app.IncidentStore, log *slog.Logger, m *metrics.Metrics) (app.IncidentStore, *notify.Store, error) {
-	client := &http.Client{Timeout: 15 * time.Second}
-	var senders []notify.Sender
-	if cfg.WebhookURL != "" {
-		senders = append(senders, notify.Webhook{URL: cfg.WebhookURL, Client: client})
-	}
-	if cfg.TelegramBotToken != "" {
-		senders = append(senders, notify.Telegram{Token: cfg.TelegramBotToken, ChatID: cfg.TelegramChatID, Client: client})
-	}
+	senders := alertSenders(cfg, &http.Client{Timeout: 15 * time.Second})
 	if len(senders) == 0 || len(cfg.AlertKinds) == 0 {
 		return store, nil, nil
 	}

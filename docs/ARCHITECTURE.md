@@ -79,7 +79,7 @@ flowchart LR
 
 | Package | Responsibility |
 |---|---|
-| `cmd/tekel` | wiring, signal handling, maps `platform/config` onto the packages below; `sources.go` is the one table of exchanges and chains (environment variables + how to build each adapter); `audit` subcommand (`audit.go`) |
+| `cmd/tekel` | wiring, signal handling, maps `platform/config` onto the packages below; `sources.go` is the one table of exchanges and chains (environment variables + how to build each adapter); `outputs.go` the one table of optional outputs (alert senders, each off unless configured); `audit` subcommand (`audit.go`) |
 | `internal/domain` | `Trade`, `Block` (chain block), `StreamKind`, `Incident`, `Bar`, exact `Decimal`, sentinel errors |
 | `internal/domain/quality` | validators and per-stream state (`Stream`; `NewBlockStream` runs the same rules over block nonces, without the price check), `SpikeRule`/`SpikeWindow` shared with audit; pure |
 | `internal/domain/audit` | LEAN path recognition, row parsers and audit checks (`Checker`, `CheckDays`); pure |
