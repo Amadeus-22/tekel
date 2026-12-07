@@ -86,3 +86,27 @@ tests:
         exp_samples:
           - labels: '{exchange="coinbase"}'
             value: 97.03
+
+  # A feed whose CoinMarketCap checks have not run yet in the window (a new
+  # feed, or trades too old to compare): the agreement histogram exists but did
+  # not grow. The score must treat it like "no reference" (1), not 0/0 = NaN.
+  - interval: 1h
+    input_series:
+      - series: 'tekel_connected{exchange="mercadobitcoin"}'
+        values: '1x25'
+      - series: 'tekel_trades_total{exchange="mercadobitcoin",symbol="BTC-BRL"}'
+        values: '0+10x25'
+      - series: 'tekel_feed_lag_seconds_bucket{exchange="mercadobitcoin",symbol="BTC-BRL",le="2.5"}'
+        values: '0+10x25'
+      - series: 'tekel_feed_lag_seconds_count{exchange="mercadobitcoin",symbol="BTC-BRL"}'
+        values: '0+10x25'
+      - series: 'tekel_reference_distance_ratio_bucket{exchange="mercadobitcoin",symbol="BTC-BRL",le="0.0025"}'
+        values: '0x25'
+      - series: 'tekel_reference_distance_ratio_count{exchange="mercadobitcoin",symbol="BTC-BRL"}'
+        values: '0x25'
+    promql_expr_test:
+      - expr: tekel:trust_score:24h
+        eval_time: 25h
+        exp_samples:
+          - labels: 'tekel:trust_score:24h{exchange="mercadobitcoin"}'
+            value: 100

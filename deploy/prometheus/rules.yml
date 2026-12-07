@@ -4,7 +4,8 @@
 #   availability  share of time the connection was up (tekel_connected)
 #   freshness     share of trades received within 2.5s of the exchange's timestamp
 #   agreement     share of CoinMarketCap checks within 0.25% of the reference price
-#                 (1 when no CoinMarketCap key is set, so the score still works)
+#                 (1 when there was no check in the window: no CoinMarketCap key, or
+#                 a feed that just started, so the score never reads 0/0 = NaN)
 #   integrity     0.99 per sequence gap, duplicate or out-of-order incident
 #
 #   trust = 100 × availability × freshness × agreement × integrity
@@ -25,13 +26,13 @@ groups:
       - record: tekel:freshness:ratio_24h
         expr: |
           sum by (exchange) (increase(tekel_feed_lag_seconds_bucket{le="2.5"}[24h]))
-            / sum by (exchange) (increase(tekel_feed_lag_seconds_count[24h]))
+            / (sum by (exchange) (increase(tekel_feed_lag_seconds_count[24h])) > 0)
           and on (exchange) tekel:availability:ratio_24h
 
       - record: tekel:agreement:ratio_24h
         expr: |
           sum by (exchange) (increase(tekel_reference_distance_ratio_bucket{le="0.0025"}[24h]))
-            / sum by (exchange) (increase(tekel_reference_distance_ratio_count[24h]))
+            / (sum by (exchange) (increase(tekel_reference_distance_ratio_count[24h])) > 0)
           and on (exchange) tekel:availability:ratio_24h
 
       - record: tekel:sequence_incidents:24h
