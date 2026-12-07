@@ -7,7 +7,7 @@ const now = 1_700_000_000
 func q(src string, price, age int64) Quote { return Quote{Source: src, Price: price, Time: now - age} }
 
 func TestEvaluate(t *testing.T) {
-	cfg := DefaultConfig() // 60s, 100 bps, 2 sources
+	cfg := DefaultConfig() // 180s, 100 bps, 2 sources
 	tests := []struct {
 		name       string
 		quotes     []Quote
@@ -22,11 +22,11 @@ func TestEvaluate(t *testing.T) {
 			10010, 3, 19, 91, true, ""},
 		{"median ignores one wild source", []Quote{q("a", 10000, 1), q("b", 10010, 1), q("c", 99999, 1)},
 			10010, 3, 89909, 0, false, "sources disagree"},
-		{"stale source is left out", []Quote{q("a", 10000, 1), q("b", 10000, 1), q("c", 20000, 61)},
+		{"stale source is left out", []Quote{q("a", 10000, 1), q("b", 10000, 1), q("c", 20000, 181)},
 			10000, 2, 0, 66, true, ""},
-		{"one fresh source is not enough", []Quote{q("a", 10000, 1), q("b", 10000, 120)},
+		{"one fresh source is not enough", []Quote{q("a", 10000, 1), q("b", 10000, 200)},
 			10000, 1, 0, 50, false, "too few fresh sources"},
-		{"nothing fresh", []Quote{q("a", 10000, 61)},
+		{"nothing fresh", []Quote{q("a", 10000, 181)},
 			0, 0, 0, 0, false, "no fresh quotes"},
 		{"no quotes at all", nil,
 			0, 0, 0, 0, false, "no fresh quotes"},
@@ -45,7 +45,7 @@ func TestEvaluate(t *testing.T) {
 }
 
 func TestEvaluateTimeIsNewestFreshQuote(t *testing.T) {
-	r := Evaluate([]Quote{q("a", 1, 5), q("b", 1, 2), q("c", 1, 90)}, now, DefaultConfig())
+	r := Evaluate([]Quote{q("a", 1, 5), q("b", 1, 2), q("c", 1, 190)}, now, DefaultConfig())
 	if r.Time != now-2 {
 		t.Errorf("time = %d, want %d", r.Time, now-2)
 	}
