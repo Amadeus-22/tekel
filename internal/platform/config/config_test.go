@@ -199,7 +199,7 @@ func TestGno(t *testing.T) {
 	}
 	g := c.Gno
 	if !g.On() || g.ChainID != "onyx-1" || g.Key != "tekel-reporter" || g.Interval != 2*time.Minute ||
-		len(g.Assets) != 1 || g.GasWanted != 20_000_000 || g.Remote != "https://rpc.onyx.testnets.gno.land:443" {
+		len(g.Assets) != 1 || g.GasWanted != 10_000_000 || g.GasFee != "10000ugnot" || g.Remote != "https://rpc.onyx.testnets.gno.land:443" {
 		t.Errorf("gno = %+v", g)
 	}
 	_, err = Load(env(map[string]string{
