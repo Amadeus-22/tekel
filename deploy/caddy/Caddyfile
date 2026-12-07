@@ -1,0 +1,11 @@
+# Public HTTPS for the Tekel dashboard. Caddy gets and renews the certificates.
+# Sites that are not Tekel's live only on the server, in caddy-sites/ next to
+# the compose files (not in this repository), and are imported below.
+tekel-io.duckdns.org, 37-27-35-19.sslip.io {
+	# Grafana's login page is not public: the dashboards are anonymous read-only.
+	@login path /login*
+	respond @login 404
+	reverse_proxy grafana:3000
+}
+
+import /etc/caddy/sites/*.caddyfile
