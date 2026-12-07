@@ -102,22 +102,7 @@ func NewReferenceCheck(cfg ReferenceConfig, d ReferenceDeps) (*ReferenceCheck, e
 // FirstDelay, so a fresh start shows reference prices in seconds, not after a
 // whole interval (which can be minutes on a free API plan).
 func (r *ReferenceCheck) Run(ctx context.Context) error {
-	select {
-	case <-ctx.Done():
-		return nil
-	case <-time.After(min(r.cfg.FirstDelay, r.cfg.Interval)):
-		r.Check(ctx)
-	}
-	t := time.NewTicker(r.cfg.Interval)
-	defer t.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-t.C:
-			r.Check(ctx)
-		}
-	}
+	return runEvery(ctx, r.cfg.FirstDelay, r.cfg.Interval, r.Check)
 }
 
 // Check runs one comparison: read the streams, fetch the quotes they need,
