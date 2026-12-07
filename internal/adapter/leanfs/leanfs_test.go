@@ -211,7 +211,7 @@ func TestTickerAndPaths(t *testing.T) {
 		}
 	}
 	got := ZipPath("/data", "kraken", "BTC/USD", day.Add(13*time.Hour))
-	if got != "/data/crypto/kraken/minute/btcusd/20221213_trade.zip" {
+	if got != filepath.FromSlash("/data/crypto/kraken/minute/btcusd/20221213_trade.zip") {
 		t.Errorf("ZipPath = %q", got)
 	}
 	if got := EntryName("BTC/USD", day); got != "20221213_btcusd_minute_trade.csv" {

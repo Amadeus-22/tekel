@@ -61,7 +61,7 @@ func TestAuditCommandUsageErrors(t *testing.T) {
 		{[]string{fixtures, "--format", "xml"}, "--format must be table or json"},
 		{[]string{fixtures, "--fail-on", "info"}, "--fail-on must be warn or error"},
 		{[]string{"--nope", fixtures}, "flag provided but not defined"},
-		{[]string{filepath.Join(fixtures, "does-not-exist")}, "no such file"},
+		{[]string{filepath.Join(fixtures, "does-not-exist")}, "does-not-exist"},
 	}
 	for _, tt := range tests {
 		code, _, stderr := runAuditArgs(tt.args...)
