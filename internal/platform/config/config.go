@@ -54,7 +54,30 @@ type Config struct {
 	CMCURL             string
 	ReferenceInterval  time.Duration
 	ReferenceThreshold float64
+
+	// Gno price oracle: off unless Gno.Realm is set.
+	Gno Gno
 }
+
+// Gno says where the price report publishes and with which key
+// (internal/adapter/gno). The defaults point at the onyx-1 testnet.
+type Gno struct {
+	Realm        string
+	Remote       string
+	ChainID      string
+	Key          string
+	Home         string
+	PasswordFile string
+	Gnokey       string
+	GasFee       string
+	GasWanted    int
+	Assets       []string
+	Interval     time.Duration
+	MaxAge       time.Duration
+}
+
+// On reports whether the price report runs.
+func (g Gno) On() bool { return g.Realm != "" }
 
 // Source declares the environment variables of one feed. The list of sources
 // lives with the wiring (cmd/tekel/sources.go), so adding an exchange or a
@@ -133,6 +156,21 @@ func Load(lookup Lookup, sources []Source) (Config, error) {
 		CMCURL:             p.str("TEKEL_CMC_URL", "https://pro-api.coinmarketcap.com"),
 		ReferenceInterval:  p.duration("TEKEL_REFERENCE_INTERVAL", 60*time.Second),
 		ReferenceThreshold: p.float("TEKEL_REFERENCE_THRESHOLD", 0.01),
+
+		Gno: Gno{
+			Realm:        p.str("TEKEL_GNO_REALM", ""),
+			Remote:       p.str("TEKEL_GNO_REMOTE", "https://rpc.onyx.testnets.gno.land:443"),
+			ChainID:      p.str("TEKEL_GNO_CHAIN_ID", "onyx-1"),
+			Key:          p.str("TEKEL_GNO_KEY", "tekel-reporter"),
+			Home:         p.str("TEKEL_GNO_HOME", ""),
+			PasswordFile: p.str("TEKEL_GNO_PASSWORD_FILE", ""),
+			Gnokey:       p.str("TEKEL_GNO_GNOKEY", "gnokey"),
+			GasFee:       p.str("TEKEL_GNO_GAS_FEE", "1000000ugnot"),
+			GasWanted:    p.integer("TEKEL_GNO_GAS_WANTED", 20_000_000),
+			Assets:       p.list("TEKEL_GNO_ASSETS", "BTC/USD,ETH/USD"),
+			Interval:     p.duration("TEKEL_GNO_INTERVAL", 60*time.Second),
+			MaxAge:       p.duration("TEKEL_GNO_MAX_AGE", 30*time.Second),
+		},
 	}
 	p.check(c.HTTPAddr != "", "TEKEL_HTTP_ADDR must not be empty")
 	p.check(c.DataDir != "", "TEKEL_DATA_DIR must not be empty")
@@ -155,6 +193,14 @@ func Load(lookup Lookup, sources []Source) (Config, error) {
 		"TEKEL_REFERENCE_INTERVAL must be at least 10s (each run spends API credits)")
 	p.check(c.ReferenceThreshold > 0 && c.ReferenceThreshold < 1,
 		"TEKEL_REFERENCE_THRESHOLD must be between 0 and 1 (0.01 = 1%)")
+	if c.Gno.On() {
+		p.check(strings.HasPrefix(c.Gno.Realm, "gno.land/r/"), "TEKEL_GNO_REALM must be a realm path (gno.land/r/…)")
+		p.check(c.Gno.PasswordFile != "", "TEKEL_GNO_PASSWORD_FILE must be set when TEKEL_GNO_REALM is")
+		p.check(c.Gno.Interval >= 10*time.Second, "TEKEL_GNO_INTERVAL must be at least 10s (each publish is a paid transaction)")
+		p.check(c.Gno.MaxAge > 0, "TEKEL_GNO_MAX_AGE must be positive")
+		p.check(c.Gno.GasWanted > 0, "TEKEL_GNO_GAS_WANTED must be positive")
+		p.check(len(c.Gno.Assets) > 0, "TEKEL_GNO_ASSETS must name at least one asset")
+	}
 	p.check(c.ShutdownTimeout > 0, "TEKEL_SHUTDOWN_TIMEOUT must be positive")
 	p.check(c.Buffer > 0, "TEKEL_BUFFER must be positive")
 	switch c.LogLevel {

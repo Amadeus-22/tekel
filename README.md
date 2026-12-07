@@ -176,6 +176,12 @@ Durations use Go syntax (`500ms`, `30s`, `5m`).
 | `TEKEL_REFERENCE_THRESHOLD` | `0.01` | relative distance that raises `price_deviation` (0.01 = 1%) |
 | `TEKEL_CMC_URL` | `https://pro-api.coinmarketcap.com` | CoinMarketCap API base URL |
 | `TEKEL_ALERT_KINDS` | `sequence_gap,stale_stream` | which incident kinds are sent; every kind is always saved |
+| `TEKEL_GNO_REALM` | off | publish prices to this Gno oracle realm (`gno.land/r/…/oracle`, code in [gno/](gno/)); needs the `gnokey` binary |
+| `TEKEL_GNO_PASSWORD_FILE` | — | file with the reporter key's password (required with `TEKEL_GNO_REALM`; sent to gnokey on stdin) |
+| `TEKEL_GNO_KEY`, `TEKEL_GNO_HOME` | `tekel-reporter`, gnokey's default | reporter key name and the gnokey home that holds it |
+| `TEKEL_GNO_REMOTE`, `TEKEL_GNO_CHAIN_ID` | onyx-1 testnet | node RPC and chain ID |
+| `TEKEL_GNO_ASSETS` | `BTC/USD,ETH/USD` | assets to publish; each costs one transaction per interval |
+| `TEKEL_GNO_INTERVAL`, `TEKEL_GNO_MAX_AGE` | `60s`, `30s` | publish interval (minimum 10s); streams whose last trade is older are left out |
 
 Endpoint URLs, spike, duplicate-window, buffer and shutdown settings are in
 [.env.example](.env.example).
@@ -208,7 +214,7 @@ Errors are `{"error":{"code":"snake_case","message":"..."}}`. Metrics:
 `tekel_trades_total` (exchange trades), `tekel_blocks_total` and `tekel_block_transactions_total`
 (chain blocks and their transactions), `tekel_incidents_total{kind}`, `tekel_feed_lag_seconds`,
 `tekel_connected`, `tekel_decode_errors_total`, `tekel_backpressure_seconds_total`,
-`tekel_late_trades_total`, `tekel_sink_errors_total`, `tekel_alerts_total`, labelled by `exchange` and
+`tekel_late_trades_total`, `tekel_sink_errors_total`, `tekel_alerts_total`, `tekel_price_publish_total{asset,outcome}` (Gno oracle), labelled by `exchange` and
 `symbol` where they apply (full list in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#metrics)).
 
 ## KleverChain node dashboard

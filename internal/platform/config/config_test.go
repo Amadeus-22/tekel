@@ -184,3 +184,31 @@ func TestReference(t *testing.T) {
 		}
 	}
 }
+
+func TestGno(t *testing.T) {
+	c, err := Load(env(nil), sources)
+	if err != nil || c.Gno.On() {
+		t.Fatalf("gno must be off by default: %+v, %v", c.Gno, err)
+	}
+	c, err = Load(env(map[string]string{
+		"TEKEL_GNO_REALM": "gno.land/r/g1x/oracle", "TEKEL_GNO_PASSWORD_FILE": "/run/secrets/pass",
+		"TEKEL_GNO_ASSETS": "BTC/USD", "TEKEL_GNO_INTERVAL": "2m",
+	}), sources)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := c.Gno
+	if !g.On() || g.ChainID != "onyx-1" || g.Key != "tekel-reporter" || g.Interval != 2*time.Minute ||
+		len(g.Assets) != 1 || g.GasWanted != 20_000_000 || g.Remote != "https://rpc.onyx.testnets.gno.land:443" {
+		t.Errorf("gno = %+v", g)
+	}
+	_, err = Load(env(map[string]string{
+		"TEKEL_GNO_REALM": "gno.land/p/g1x/quality", "TEKEL_GNO_INTERVAL": "1s", "TEKEL_GNO_ASSETS": "",
+	}), sources)
+	for _, want := range []string{"TEKEL_GNO_REALM must be a realm path", "TEKEL_GNO_PASSWORD_FILE must be set",
+		"TEKEL_GNO_INTERVAL must be at least 10s", "TEKEL_GNO_ASSETS must name at least one asset"} {
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("error %v lacks %q", err, want)
+		}
+	}
+}

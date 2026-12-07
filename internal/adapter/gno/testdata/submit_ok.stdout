@@ -1,0 +1,13 @@
+
+
+
+OK!
+GAS WANTED: 20000000
+GAS USED:   6722713
+HEIGHT:     5
+STORAGE DELTA:  3339 bytes
+STORAGE FEE:    333900ugnot
+TOTAL TX COST:  1333900ugnot
+EVENTS:     [{"bytes_delta":3339,"fee_delta":{"denom":"ugnot","amount":333900},"pkg_path":"gno.land/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/oracle"}]
+INFO:       
+TX HASH:    fBFtDF4xNb9oMsmSJ211lvPvgRr+OXu8FjCWhRIyC0E=

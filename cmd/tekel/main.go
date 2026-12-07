@@ -90,6 +90,10 @@ func run(ctx context.Context, lookup config.Lookup, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
+	report, err := priceReport(cfg, pipeline, log, m)
+	if err != nil {
+		return err
+	}
 	deps := httpapi.Deps{Streams: pipeline, Incidents: store, Ready: store, Metrics: m.Handler(), Logger: log}
 	if refs != nil {
 		deps.References = refs
@@ -103,6 +107,9 @@ func run(ctx context.Context, lookup config.Lookup, stdout io.Writer) error {
 	}
 	if alerts != nil {
 		g.Go(func() error { return alerts.Run(gctx) })
+	}
+	if report != nil {
+		g.Go(func() error { return report.Run(gctx) })
 	}
 	g.Go(func() error {
 		if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {

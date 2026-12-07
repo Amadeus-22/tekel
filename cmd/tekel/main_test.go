@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log/slog"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -186,3 +187,17 @@ func TestAlertingIsOffWithoutASender(t *testing.T) {
 type nopStore struct{}
 
 func (*nopStore) Save(context.Context, domain.Incident) error { return nil }
+
+func TestPriceReportIsOffWithoutARealm(t *testing.T) {
+	cfg, err := config.Load(func(string) (string, bool) { return "", false }, sourceConfigs())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r, err := priceReport(cfg, nil, slog.New(slog.DiscardHandler), metrics.New()); r != nil || err != nil {
+		t.Fatalf("priceReport with no realm = %v, %v; want nil, nil", r, err)
+	}
+	cfg.Gno.Realm, cfg.Gno.PasswordFile = "gno.land/r/g1x/oracle", filepath.Join(t.TempDir(), "missing")
+	if _, err := priceReport(cfg, nil, slog.New(slog.DiscardHandler), metrics.New()); err == nil {
+		t.Fatal("priceReport with an unreadable password file: no error")
+	}
+}
