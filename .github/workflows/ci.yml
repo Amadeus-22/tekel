@@ -23,6 +23,24 @@ jobs:
       - name: build
         run: make build
 
+  gno:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.9" # what gno's go.mod requires
+      - name: install gno at gno/VERSION
+        run: |
+          git init -q "$RUNNER_TEMP/gno" && cd "$RUNNER_TEMP/gno"
+          git fetch -q --depth 1 https://github.com/gnolang/gno "$(cat "$GITHUB_WORKSPACE/gno/VERSION")"
+          git checkout -q FETCH_HEAD
+          go install ./gnovm/cmd/gno
+          echo "GNOROOT=$RUNNER_TEMP/gno" >> "$GITHUB_ENV"
+      - name: make gno-test
+        run: make gno-test
+
   prometheus-rules:
     runs-on: ubuntu-latest
     timeout-minutes: 5
