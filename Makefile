@@ -20,8 +20,9 @@ lint: ## go vet and gofmt (fails on unformatted files)
 
 check: lint test ## must pass before any change is done
 
-gno-test: ## Gno packages in gno/: tests, lint, format (needs gno at the commit in gno/VERSION)
+gno-test: ## Gno packages in gno/: tests, lint, format (needs gno at the commit in gno/VERSION); reporter balance check
 	cd gno && gno test ./... && gno lint ./... && gno fmt -diff ./...
+	scripts/gno-balance_test.sh
 
 run: build ## run locally with .env
 	@if [ -f .env ]; then set -a; . ./.env; set +a; fi; ./$(BIN)
