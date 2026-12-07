@@ -62,8 +62,10 @@ func FormatPrice(p int64) string {
 	return strconv.FormatInt(p/unit, 10) + "." + frac
 }
 
+// bps renders basis points as a percentage with two decimals: 96 → "0.96%".
 func bps(v int64) string {
-	return strconv.FormatInt(v/100, 10) + "." + strconv.FormatInt(v%100/10, 10) + "%"
+	cents := strconv.FormatInt(v%100+100, 10)[1:]
+	return strconv.FormatInt(v/100, 10) + "." + cents + "%"
 }
 
 // short keeps a reporter address readable in a table: g1abcd…wxyz/binance.
