@@ -21,9 +21,10 @@ type Config struct {
 	MinSources   int   // fresh quotes needed for a usable price
 }
 
-// DefaultConfig: one minute of freshness, 1% spread, two sources.
+// DefaultConfig: three minutes of freshness (a reporter publishing every
+// minute may miss one round), 1% spread, two sources.
 func DefaultConfig() Config {
-	return Config{MaxAge: 60, MaxSpreadBps: 100, MinSources: 2}
+	return Config{MaxAge: 180, MaxSpreadBps: 100, MinSources: 2}
 }
 
 // Validate reports the first rule that cannot work.

@@ -106,7 +106,7 @@ func TestStaleAndDisagreeingPricesAreNotOK(cur realm, t *testing.T) {
 	reset()
 	setup(cur)
 	testing.SetRealm(testing.NewUserRealm(alice))
-	Submit(cross(cur), "BTC/USD", quote("binance", 9000000000000, 120)+","+quote("kraken", 9000000000000, 120))
+	Submit(cross(cur), "BTC/USD", quote("binance", 9000000000000, 200)+","+quote("kraken", 9000000000000, 200))
 	if r := Check("BTC/USD"); r.OK || r.Reason != "no fresh quotes" {
 		t.Errorf("stale: %+v", r)
 	}
