@@ -187,19 +187,6 @@ func writeAtomic(path, entry string, modified time.Time, csv []byte) (err error)
 	return syncDir(dir)
 }
 
-// syncDir makes the rename itself durable.
-func syncDir(dir string) error {
-	d, err := os.Open(dir)
-	if err != nil {
-		return fmt.Errorf("leanfs: open dir %s: %w", dir, err)
-	}
-	defer d.Close()
-	if err := d.Sync(); err != nil {
-		return fmt.Errorf("leanfs: sync dir %s: %w", dir, err)
-	}
-	return nil
-}
-
 // readDay loads an existing day file, or returns an empty day if there is none.
 // This is how a restart continues a day instead of overwriting it.
 func readDay(path string, key domain.StreamKey, date time.Time) (map[int64]domain.Bar, error) {
