@@ -1335,7 +1335,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "Tekel publishes the prices it validates to a price oracle on the gno.land testnet (onyx-1). The oracle checks them again on-chain: median of the sources, freshness, agreement, and a trust score per source. **Live oracle page:** [https://onyx.testnets.gno.land/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/oracle](https://onyx.testnets.gno.land/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/oracle)"
+        "content": "Tekel publishes the prices it validates to a price oracle on the gno.land testnet (onyx-1). The oracle checks them again on-chain: median of the sources, freshness, agreement, and a trust score per source. **Live oracle page:** [https://onyx.testnets.gno.land/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/oracle/v2](https://onyx.testnets.gno.land/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/oracle/v2)"
       }
     },
     {
