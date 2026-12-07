@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"gno.land/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/oracle"
+	"gno.land/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/oracle/v2"
 )
 
 // MinConfidence is the lowest oracle confidence this contract accepts.

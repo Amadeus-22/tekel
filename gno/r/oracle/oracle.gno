@@ -19,7 +19,7 @@ import (
 	"strings"
 	"time"
 
-	"gno.land/p/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/quality"
+	"gno.land/p/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/quality/v2"
 	"gno.land/p/nt/avl/v0"
 	"gno.land/p/nt/ownable/v0"
 )

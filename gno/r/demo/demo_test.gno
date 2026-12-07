@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"gno.land/p/nt/testutils/v0"
-	"gno.land/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/oracle"
+	"gno.land/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/oracle/v2"
 )
 
 var (
