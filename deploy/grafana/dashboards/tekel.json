@@ -1322,6 +1322,162 @@
         "content": "<div style=\"display:flex;gap:12px;flex-wrap:wrap\"><div style=\"flex:1 1 230px;padding:14px 16px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.07);text-align:left;border-top:3px solid #F0B90B\"><div style=\"font-size:18px;font-weight:700;margin-bottom:6px\">Binance</div><div style=\"font-size:14px;line-height:1.5;opacity:.9\">Founded in 2017. The largest crypto exchange by spot trading volume, with millions of trades a day across thousands of pairs.</div><div style=\"font-size:13px;margin-top:10px;opacity:.75\"><b>Tekel reads:</b> public trade stream <code>&lt;pair&gt;@trade</code>, sequential trade ID <code>t</code></div></div><div style=\"flex:1 1 230px;padding:14px 16px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.07);text-align:left;border-top:3px solid #7B61FF\"><div style=\"font-size:18px;font-weight:700;margin-bottom:6px\">Kraken</div><div style=\"font-size:14px;line-height:1.5;opacity:.9\">Founded in 2011 in San Francisco, one of the oldest crypto exchanges still operating. Known for spot, futures and its WebSocket v2 API.</div><div style=\"font-size:13px;margin-top:10px;opacity:.75\"><b>Tekel reads:</b> WebSocket v2 <code>trade</code> channel, <code>trade_id</code> per book</div></div><div style=\"flex:1 1 230px;padding:14px 16px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.07);text-align:left;border-top:3px solid #0052FF\"><div style=\"font-size:18px;font-weight:700;margin-bottom:6px\">Coinbase</div><div style=\"font-size:14px;line-height:1.5;opacity:.9\">Founded in 2012 in San Francisco. Listed on Nasdaq (COIN) since 2021, the largest US-based crypto exchange.</div><div style=\"font-size:13px;margin-top:10px;opacity:.75\"><b>Tekel reads:</b> Exchange feed <code>matches</code> channel, <code>trade_id</code>, plus the 1 s <code>heartbeat</code></div></div><div style=\"flex:1 1 230px;padding:14px 16px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.07);text-align:left;border-top:3px solid #AA33B5\"><div style=\"font-size:18px;font-weight:700;margin-bottom:6px\">KleverChain</div><div style=\"font-size:14px;line-height:1.5;opacity:.9\">Klever's layer-1 blockchain, built for fast and low-cost payments and tokens. Mainnet since July 1, 2022, with a new block every 4 seconds.</div><div style=\"font-size:13px;margin-top:10px;opacity:.75\"><b>Tekel reads:</b> the node's <code>/subscribe</code> WebSocket, <code>blocks</code>, block <code>nonce</code> and <code>txCount</code></div></div></div>"
       },
       "transparent": false
+    },
+    {
+      "id": 120,
+      "type": "text",
+      "title": "Gno oracle",
+      "gridPos": {
+        "x": 0,
+        "y": 65,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Tekel publishes the prices it validates to a price oracle on the gno.land testnet (onyx-1). The oracle checks them again on-chain: median of the sources, freshness, agreement, and a trust score per source. **Live oracle page:** [https://onyx.testnets.gno.land/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/oracle](https://onyx.testnets.gno.land/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/oracle)"
+      }
+    },
+    {
+      "id": 121,
+      "type": "stat",
+      "title": "Gno oracle: publishes in range",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Submit transactions sent to the Gno oracle in the range, by asset and outcome. failed: the transaction was refused or the node was unreachable (see the tekel logs).",
+      "gridPos": {
+        "x": 0,
+        "y": 68,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (asset, outcome) (increase(tekel_price_publish_total[$__range]))",
+          "legendFormat": "{{asset}} {{outcome}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*failed"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "auto",
+        "orientation": "horizontal"
+      }
+    },
+    {
+      "id": 122,
+      "type": "timeseries",
+      "title": "Gno oracle: publishes per 5 min",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Submit transactions to the Gno oracle per 5 minutes, by asset and outcome. With the default 120s interval each asset shows about 2.5 ok per 5 minutes.",
+      "gridPos": {
+        "x": 8,
+        "y": 68,
+        "w": 16,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (asset, outcome) (increase(tekel_price_publish_total[5m]))",
+          "legendFormat": "{{asset}} {{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 1,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
     }
   ],
   "templating": {
