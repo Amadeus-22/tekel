@@ -79,13 +79,13 @@ flowchart LR
 
 | Package | Responsibility |
 |---|---|
-| `cmd/tekel` | wiring, signal handling, maps `platform/config` onto the packages below; `sources.go` is the one table of exchanges and chains (environment variables + how to build each adapter); `alerts.go` the alert senders and the notifier wiring; `audit` subcommand (`audit.go`) |
+| `cmd/tekel` | wiring, signal handling, maps `platform/config` onto the packages below; `sources.go` is the one table of exchanges and chains (environment variables + how to build each adapter); `alerts.go` the alert senders and the notifier wiring; `gno.go` the price report (off unless `TEKEL_GNO_REALM`); `audit` subcommand (`audit.go`) |
 | `internal/domain` | `Trade`, `Block` (chain block), `StreamKind`, `Incident`, `Bar`, exact `Decimal`, sentinel errors |
 | `internal/domain/quality` | validators and per-stream state (`Stream`; `NewBlockStream` runs the same rules over block nonces, without the price check), `SpikeRule`/`SpikeWindow` shared with audit; pure |
 | `internal/domain/audit` | LEAN path recognition, row parsers and audit checks (`Checker`, `CheckDays`); pure |
 | `internal/domain/reference` | reference price check: `SplitPair`/`AssetFor` (exchange symbol → asset and currency, stablecoins as USD), `Monitor` (deviation with hysteresis, one incident per breach); pure |
 | `internal/domain/bars` | minute bar aggregation (`Aggregator`) and `Merge`; pure |
-| `internal/app` | `Pipeline`: fan-in of feeds, runs validators, routes trades to sinks (blocks only to incidents), serves stream status; ports `Feed` (declares its `StreamKind`), `IncidentStore`, `BarSink`, `Metrics`. `Audit`: runs the audit over a `LeanSource`, builds `AuditReport`. `ReferenceCheck`: on a timer, reads the pipeline's streams, fetches reference quotes (port `ReferenceSource`, one call per currency) and records `price_deviation` through `Pipeline.Record` |
+| `internal/app` | `Pipeline`: fan-in of feeds, runs validators, routes trades to sinks (blocks only to incidents), serves stream status; ports `Feed` (declares its `StreamKind`), `IncidentStore`, `BarSink`, `Metrics`. `Audit`: runs the audit over a `LeanSource`, builds `AuditReport`. `ReferenceCheck`: on a timer, reads the pipeline's streams, fetches reference quotes (port `ReferenceSource`, one call per currency) and records `price_deviation` through `Pipeline.Record`. `PriceReport`: on a timer, groups connected, fresh trade streams by reference asset and hands them to a `PricePublisher` (the Gno oracle). `runEvery` is the timer loop both share |
 | `internal/adapter/binance` | combined-stream `@trade` client, message decoding |
 | `internal/adapter/kraken` | WS v2 client, `trade` subscribe, decoding, rejects bad symbols as permanent errors |
 | `internal/adapter/coinbase` | Exchange feed client, `matches` + `heartbeat` subscribe, decoding (maker side → taker side), rejects unknown products as permanent errors |
@@ -97,6 +97,7 @@ flowchart LR
 | `internal/adapter/feedtest` | feed test helpers: `FastConn` (millisecond backoff), `Collect` (run a feed until it emitted n events) |
 | `internal/adapter/cmc` | CoinMarketCap Pro API client (`/v2/cryptocurrency/quotes/latest`), implements `app.ReferenceSource`; keeps the best-ranked coin per symbol; key only in a header |
 | `internal/adapter/notify` | alerts: decorates `IncidentStore` (save first, then queue), bounded queue drained by one goroutine, per stream and kind rate limit; senders `Webhook` (Slack, Discord, generic JSON) and `Telegram` |
+| `internal/adapter/gno` | `app.PricePublisher` over the `gnokey` binary: one `Submit` transaction per asset, quotes encoded `source=price@unix` at 8 decimals, password on stdin, the realm's reason (`Data:` line) as the error; the only package that knows Gno; fixtures recorded from gnodev in `testdata/` |
 | `internal/adapter/sqlite` | `IncidentStore` + incident query, schema, readiness ping |
 | `internal/adapter/leanfs` | `BarSink` writing LEAN zips atomically (temp file + rename), continues a day after restart; `Source` (read-only `LeanSource` over a folder or one zip) |
 | `internal/adapter/auditreport` | renders an `AuditReport` as a table or JSON; golden fixtures trimmed from LEAN samples in `testdata/` |
@@ -132,7 +133,8 @@ the sum of their `txCount`; a block is never counted as a trade), `tekel_inciden
 network as `exchange` and `symbol`),
 `tekel_connected{exchange}`, `tekel_decode_errors_total{exchange}`,
 `tekel_backpressure_seconds_total{exchange}`, `tekel_late_trades_total{exchange,symbol}`,
-`tekel_sink_errors_total{sink}`, `tekel_alerts_total{sender,outcome}`, plus the Go runtime and process collectors.
+`tekel_sink_errors_total{sink}`, `tekel_alerts_total{sender,outcome}`, `tekel_price_publish_total{asset,outcome}`
+(price reports sent to the Gno oracle), plus the Go runtime and process collectors.
 
 ## ADRs
 

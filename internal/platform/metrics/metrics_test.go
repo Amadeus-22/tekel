@@ -29,6 +29,8 @@ func TestMetricsRecordAndServe(t *testing.T) {
 	m.Backpressure("binance", 1500*time.Millisecond)
 	m.SinkError("bars")
 	m.DecodeError("kraken")
+	m.PricePublished("BTC/USD", true)
+	m.PricePublished("BTC/USD", false)
 
 	checks := []struct {
 		got  float64
@@ -46,6 +48,8 @@ func TestMetricsRecordAndServe(t *testing.T) {
 		{testutil.ToFloat64(m.backpressure.WithLabelValues("binance")), 1.5, "backpressure"},
 		{testutil.ToFloat64(m.sinkErrors.WithLabelValues("bars")), 1, "sink errors"},
 		{testutil.ToFloat64(m.decodeErrors.WithLabelValues("kraken")), 1, "decode errors"},
+		{testutil.ToFloat64(m.publishes.WithLabelValues("BTC/USD", "ok")), 1, "publishes ok"},
+		{testutil.ToFloat64(m.publishes.WithLabelValues("BTC/USD", "failed")), 1, "publishes failed"},
 	}
 	for _, c := range checks {
 		if c.got != c.want {
@@ -59,7 +63,7 @@ func TestMetricsRecordAndServe(t *testing.T) {
 	for _, name := range []string{
 		"tekel_trades_total", "tekel_blocks_total", "tekel_block_transactions_total", "tekel_incidents_total", "tekel_feed_lag_seconds_bucket",
 		"tekel_connected", "tekel_decode_errors_total", "tekel_backpressure_seconds_total",
-		"tekel_late_trades_total", "tekel_sink_errors_total", "go_goroutines",
+		"tekel_late_trades_total", "tekel_sink_errors_total", "tekel_price_publish_total", "go_goroutines",
 	} {
 		if !strings.Contains(string(body), name) {
 			t.Errorf("/metrics lacks %s", name)

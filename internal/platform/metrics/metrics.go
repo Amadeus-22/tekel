@@ -34,6 +34,7 @@ type Metrics struct {
 	refDeviation *prometheus.GaugeVec
 	refDistance  *prometheus.HistogramVec
 	refCredits   *prometheus.GaugeVec
+	publishes    *prometheus.CounterVec
 }
 
 // New registers every metric, plus the Go runtime and process collectors, on a
@@ -104,12 +105,16 @@ func New() *Metrics {
 			Name: "tekel_reference_credits",
 			Help: "API credits of the reference provider's key: used_today, used_month and left_month, as the provider reports them.",
 		}, []string{"kind"}),
+		publishes: prometheus.NewCounterVec(prometheus.CounterOpts{
+			Name: "tekel_price_publish_total",
+			Help: "Price reports sent to an external verifier (the Gno oracle), by asset and outcome.",
+		}, []string{"asset", "outcome"}),
 	}
 	m.reg.MustRegister(
 		collectors.NewGoCollector(),
 		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
 		m.trades, m.blocks, m.blockTxs, m.incidents, m.lag, m.connected, m.decodeErrors, m.backpressure, m.lateTrades, m.sinkErrors, m.alerts,
-		m.refFetches, m.refDeviation, m.refDistance, m.refCredits,
+		m.refFetches, m.refDeviation, m.refDistance, m.refCredits, m.publishes,
 	)
 	return m
 }
@@ -170,12 +175,18 @@ func (m *Metrics) DecodeError(exchange string) { m.decodeErrors.WithLabelValues(
 func (m *Metrics) Alert(sender, outcome string) { m.alerts.WithLabelValues(sender, outcome).Inc() }
 
 // ReferenceFetch implements app.ReferenceMetrics.
-func (m *Metrics) ReferenceFetch(ok bool) {
-	outcome := "failed"
+func (m *Metrics) ReferenceFetch(ok bool) { m.refFetches.WithLabelValues(outcome(ok)).Inc() }
+
+// PricePublished implements app.PriceReportMetrics.
+func (m *Metrics) PricePublished(asset string, ok bool) {
+	m.publishes.WithLabelValues(asset, outcome(ok)).Inc()
+}
+
+func outcome(ok bool) string {
 	if ok {
-		outcome = "ok"
+		return "ok"
 	}
-	m.refFetches.WithLabelValues(outcome).Inc()
+	return "failed"
 }
 
 // ReferenceDeviation implements app.ReferenceMetrics.

@@ -1,0 +1,23 @@
+Enter password.
+--= Error =--
+Data: oracle: caller is not a reporter
+Msg Traces:
+    0  gno/tm2/pkg/errors/errors.go:103 - deliver transaction failed: log:msg:0,success:false,log:--= Error =--
+Data: errors.FmtError{format:"oracle: caller is not a reporter", args:[]interface {}(nil)}
+Msg Traces:
+    0  gno/tm2/pkg/errors/errors.go:103 - VM panic: oracle: caller is not a reporter
+Stacktrace:
+panic: oracle: caller is not a reporter
+Submit at gno.land/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/oracle/oracle.gno:56
+
+
+Stack Trace:
+    0  gno/tm2/pkg/errors/errors.go:88
+    1  gno/tm2/pkg/errors/errors.go:103
+    2  gno/gno.land/pkg/sdk/vm/keeper.go:1567
+    3  gno/gno.land/pkg/sdk/vm/keeper.go:1521
+    4  /home/p/.local/share/go-sdk/go1.27.1/src/runtime/panic.go:859
+    5  gno/gnovm/pkg/gnolang/machine.go:1880
+... 28 more lines elided,events:[]
+--= /Error =--
+

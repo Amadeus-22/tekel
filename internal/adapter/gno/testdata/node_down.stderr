@@ -1,0 +1,9 @@
+Enter password.
+--= Error =--
+Data: unable to call RPC method abci_query, unable to send request, Post "http://127.0.0.1:1": dial tcp 127.0.0.1:1: connect: connection refused
+Msg Traces:
+    0  gno/tm2/pkg/crypto/keys/client/query.go:110 - querying
+    1  gno/tm2/pkg/crypto/keys/client/maketx.go:216 - query account
+    2  gno/tm2/pkg/crypto/keys/client/maketx.go:362 - broadcast tx
+--= /Error =--
+
