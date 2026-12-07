@@ -153,6 +153,25 @@ func round(cur realm, carolPrice int64) quality.Result {
 	return Check("BTC/USD")
 }
 
+func TestReporterHealthOnThePage(cur realm, t *testing.T) {
+	reset()
+	setup(cur)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	Submit(cross(cur), "BTC/USD", quote("binance", 9000000000000, 0))
+	testing.SkipHeights(1)
+	Submit(cross(cur), "ETH/USD", quote("binance", 300000000000, 0))
+	out := Render("")
+	for _, want := range []string{
+		"| Reporter | Last submit | Submits |",
+		"| `" + alice.String() + "` | 0s ago | 2 |",
+		"| `" + bob.String() + "` | never | 0 |",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("render lacks %q:\n%s", want, out)
+		}
+	}
+}
+
 func TestRemoveReporterDropsItsQuotes(cur realm, t *testing.T) {
 	reset()
 	setup(cur)

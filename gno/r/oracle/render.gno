@@ -48,7 +48,17 @@ func Render(_ string) string {
 	b.WriteString("- a quote counts for " + strconv.FormatInt(rules.MaxAge, 10) + "s\n")
 	b.WriteString("- at least " + strconv.Itoa(rules.MinSources) + " fresh sources\n")
 	b.WriteString("- sources within " + bps(rules.MaxSpreadBps) + " of each other\n")
-	b.WriteString("\n## Roles\n\n- admin: `" + Admin() + "`\n- reporters: `" + Reporters() + "`\n")
+	b.WriteString("\n## Reporters\n\n| Reporter | Last submit | Submits |\n|---|---:|---:|\n")
+	reporters.Iterate("", "", func(addr string, v any) bool {
+		r := v.(*reporter)
+		last := "never"
+		if r.submits > 0 {
+			last = strconv.FormatInt(now-r.last, 10) + "s ago"
+		}
+		b.WriteString("| `" + addr + "` | " + last + " | " + strconv.Itoa(r.submits) + " |\n")
+		return false
+	})
+	b.WriteString("\n## Admin\n\n`" + Admin() + "`\n")
 	return b.String()
 }
 
