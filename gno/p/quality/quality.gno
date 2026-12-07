@@ -12,7 +12,12 @@ type Quote struct {
 	Source string // who measured it, e.g. "g1…/binance"
 	Price  int64  // scaled integer, > 0
 	Time   int64  // unix seconds when the source saw the price
+	Doubt  int    // 0-100, how often the source has missed the market lately (see Judge)
 }
+
+// MaxDoubt: a source doubted more than this is left out until it agrees again.
+// Three misses in a row cross it; a source that never missed has 0.
+const MaxDoubt = 50
 
 // Config holds the rules a set of quotes must pass.
 type Config struct {
@@ -54,14 +59,16 @@ type Result struct {
 
 // Evaluate applies cfg to quotes at time now.
 //
-// Confidence is coverage (fresh / total) times agreement, where agreement is
-// 100 at zero spread, 50 at MaxSpreadBps and 0 at twice that. A price is OK
-// when enough sources are fresh and they agree within MaxSpreadBps.
+// Only usable quotes count: positive, fresh, and from a source not in doubt
+// (Doubt <= MaxDoubt). Confidence is coverage (usable / total) times
+// agreement, where agreement is 100 at zero spread, 50 at MaxSpreadBps and 0
+// at twice that. A price is OK when enough sources are usable and they agree
+// within MaxSpreadBps.
 func Evaluate(quotes []Quote, now int64, cfg Config) Result {
 	r := Result{Total: len(quotes)}
 	var prices []int64
 	for _, q := range quotes {
-		if q.Price <= 0 || now-q.Time > cfg.MaxAge {
+		if !usable(q, now, cfg) {
 			continue
 		}
 		prices = insertSorted(prices, q.Price)
@@ -92,6 +99,65 @@ func Evaluate(quotes []Quote, now int64, cfg Config) Result {
 		r.OK = true
 	}
 	return r
+}
+
+// Reference is the price source is judged against: the median of its own
+// fresh quote and the other usable quotes. Its own quote counts even when in
+// doubt, so a fixed source can earn its place back; ok is false with fewer
+// than two others, because then nobody can tell which side is wrong.
+func Reference(quotes []Quote, source string, now int64, cfg Config) (price int64, ok bool) {
+	var prices []int64
+	others := 0
+	for _, q := range quotes {
+		self := q.Source == source
+		if self {
+			q.Doubt = 0
+		}
+		if !usable(q, now, cfg) {
+			continue
+		}
+		prices = insertSorted(prices, q.Price)
+		if !self {
+			others++
+		}
+	}
+	if others < 2 {
+		return 0, false
+	}
+	return Median(prices), true
+}
+
+// Agrees reports whether price is within cfg.MaxSpreadBps of reference, the
+// same tolerance the sources must keep among themselves.
+func Agrees(price, reference int64, cfg Config) bool {
+	diff := price - reference
+	if diff < 0 {
+		diff = -diff
+	}
+	return diff*10000/reference <= cfg.MaxSpreadBps
+}
+
+// Judge moves doubt a quarter of the way towards 0 when the source agreed
+// and towards 100 when it missed, at least one point per call. Recent
+// behaviour weighs most, so a source that is fixed earns its place back.
+func Judge(doubt int, agreed bool) int {
+	target := 100
+	if agreed {
+		target = 0
+	}
+	step := (target - doubt) / 4
+	switch {
+	case step == 0 && target > doubt:
+		step = 1
+	case step == 0 && target < doubt:
+		step = -1
+	}
+	return doubt + step
+}
+
+// usable: a positive, fresh quote from a source that is not in doubt.
+func usable(q Quote, now int64, cfg Config) bool {
+	return q.Price > 0 && now-q.Time <= cfg.MaxAge && q.Doubt <= MaxDoubt
 }
 
 // Median of sorted, non-empty values; for an even count, the mean of the two

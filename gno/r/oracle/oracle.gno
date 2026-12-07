@@ -4,6 +4,11 @@
 // (gno.land/p/…/quality). A consumer gets the price with a confidence score
 // and an OK flag, never a bare number.
 //
+// Every source also earns a trust score on-chain: a quote far from the median
+// of the others raises its doubt, an agreeing one lowers it, and a source in
+// doubt is left out until it agrees again. One feed that goes off-market
+// cannot block the price, and it needs no admin to recover.
+//
 // Roles: the admin manages the reporter list and the rules; a reporter can
 // only submit quotes. Every change of admin, reporters or rules is an event.
 package oracle
@@ -56,13 +61,16 @@ func Submit(cur realm, asset, quotes string) {
 		panic("oracle: caller is not a reporter")
 	}
 	checkAsset(asset)
-	parsed := parseQuotes(quotes, time.Now().Unix())
+	now := time.Now().Unix()
+	parsed := parseQuotes(quotes, now)
 
 	f := feedFor(asset)
 	prefix := caller.String() + "/"
 	for _, q := range parsed {
 		q.Source = prefix + q.Source
-		f.put(q)
+		if f.put(q) {
+			f.judge(q.Source, now)
+		}
 	}
 }
 
@@ -187,17 +195,35 @@ func feedFor(asset string) *feed {
 	return f
 }
 
-// put stores q unless an equal or newer quote from the same source is there.
-func (f *feed) put(q quality.Quote) {
+// put stores q unless an equal or newer quote from the same source is there,
+// keeping the source's doubt. It reports whether q was stored.
+func (f *feed) put(q quality.Quote) bool {
 	for i, old := range f.quotes {
 		if old.Source == q.Source {
-			if q.Time > old.Time {
-				f.quotes[i] = q
+			if q.Time <= old.Time {
+				return false
 			}
-			return
+			q.Doubt = old.Doubt
+			f.quotes[i] = q
+			return true
 		}
 	}
 	f.quotes = append(f.quotes, q)
+	return true
+}
+
+// judge updates the doubt on source from how its new quote compares with
+// the others (quality.Reference); with too few others it changes nothing.
+func (f *feed) judge(source string, now int64) {
+	ref, ok := quality.Reference(f.quotes, source, now, rules)
+	if !ok {
+		return
+	}
+	for i := range f.quotes {
+		if q := &f.quotes[i]; q.Source == source {
+			q.Doubt = quality.Judge(q.Doubt, quality.Agrees(q.Price, ref, rules))
+		}
+	}
 }
 
 func (f *feed) dropPrefix(prefix string) {
