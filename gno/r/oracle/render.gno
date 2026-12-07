@@ -4,6 +4,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"gno.land/p/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/quality"
 )
 
 // Render is the oracle's public page: every asset with its verdict, the
@@ -30,11 +32,13 @@ func Render(_ string) string {
 				strconv.Itoa(r.Fresh) + "/" + strconv.Itoa(r.Total) + " | " + bps(r.SpreadBps) + " | " + status + " |\n")
 			return false
 		})
-		b.WriteString("\n## Sources\n\n| Asset | Reporter/source | Price | Age |\n|---|---|---:|---:|\n")
+		b.WriteString("\n## Sources\n\nTrust falls when a source misses the median of the others and rises when it agrees; ")
+		b.WriteString("below " + strconv.Itoa(100-quality.MaxDoubt) + "% the source is left out until it agrees again.\n\n")
+		b.WriteString("| Asset | Reporter/source | Price | Age | Trust |\n|---|---|---:|---:|---:|\n")
 		feeds.Iterate("", "", func(asset string, v any) bool {
 			for _, q := range v.(*feed).quotes {
 				b.WriteString("| " + asset + " | " + short(q.Source) + " | " + FormatPrice(q.Price) + " | " +
-					strconv.FormatInt(now-q.Time, 10) + "s |\n")
+					strconv.FormatInt(now-q.Time, 10) + "s | " + strconv.Itoa(100-q.Doubt) + "% |\n")
 			}
 			return false
 		})

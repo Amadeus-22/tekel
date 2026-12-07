@@ -79,3 +79,68 @@ func TestConfigValidate(t *testing.T) {
 		}
 	}
 }
+
+func TestEvaluateLeavesOutDoubtedSources(t *testing.T) {
+	quotes := []Quote{q("a", 10000, 1), q("b", 10010, 1), q("c", 99999, 1)}
+	quotes[2].Doubt = MaxDoubt + 1
+	r := Evaluate(quotes, now, DefaultConfig())
+	if !r.OK || r.Price != 10005 || r.Fresh != 2 || r.Total != 3 {
+		t.Errorf("got %+v; want OK from a and b only", r)
+	}
+	quotes[2].Doubt = MaxDoubt // at the limit it still counts
+	if r := Evaluate(quotes, now, DefaultConfig()); r.OK || r.Fresh != 3 {
+		t.Errorf("doubt at the limit: got %+v; want c counted", r)
+	}
+}
+
+func TestJudge(t *testing.T) {
+	d, want := 0, []int{25, 43, 57} // three misses in a row cross MaxDoubt
+	for i, w := range want {
+		if d = Judge(d, false); d != w {
+			t.Fatalf("miss %d: doubt %d, want %d", i+1, d, w)
+		}
+	}
+	if d = Judge(d, true); d != 43 || d > MaxDoubt {
+		t.Fatalf("one agreement after: doubt %d, want 43", d)
+	}
+	for i := 0; i < 30; i++ {
+		d = Judge(d, true)
+	}
+	if d != 0 {
+		t.Errorf("after many agreements: doubt %d, want 0", d)
+	}
+	for i := 0; i < 30; i++ {
+		d = Judge(d, false)
+	}
+	if d != 100 {
+		t.Errorf("after many misses: doubt %d, want 100", d)
+	}
+}
+
+func TestAgrees(t *testing.T) {
+	cfg := DefaultConfig() // 100 bps
+	for _, tt := range []struct {
+		price int64
+		want  bool
+	}{{10000, true}, {10100, true}, {9900, true}, {10101, false}, {9899, false}} {
+		if got := Agrees(tt.price, 10000, cfg); got != tt.want {
+			t.Errorf("Agrees(%d, 10000) = %v, want %v", tt.price, got, tt.want)
+		}
+	}
+}
+
+func TestReference(t *testing.T) {
+	cfg := DefaultConfig()
+	quotes := []Quote{q("a", 10000, 1), q("b", 10020, 1), q("c", 50000, 1), q("d", 10010, 200)}
+	if ref, ok := Reference(quotes, "c", now, cfg); !ok || ref != 10020 {
+		t.Errorf("reference for c = %d, %v; want the median of a, b and c, 10020", ref, ok)
+	}
+	quotes[2].Doubt = MaxDoubt + 1 // a doubted source is still judged, so it can earn its place back
+	if ref, ok := Reference(quotes, "c", now, cfg); !ok || ref != 10020 {
+		t.Errorf("reference for doubted c = %d, %v; want 10020", ref, ok)
+	}
+	quotes[1].Doubt = MaxDoubt + 1 // b no longer counts, d is stale: c alone is not a majority
+	if ref, ok := Reference(quotes, "a", now, cfg); ok {
+		t.Errorf("reference for a with one other usable source = %d; want none", ref)
+	}
+}

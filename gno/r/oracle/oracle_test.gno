@@ -16,6 +16,7 @@ var (
 	alice     = testutils.TestAddress("alice") // reporter
 	bob       = testutils.TestAddress("bob")   // reporter
 	mallory   = testutils.TestAddress("mallory")
+	carol     = testutils.TestAddress("carol") // reporter whose feed goes off-market
 )
 
 // quote builds one "source=price@time" item, age seconds old.
@@ -119,6 +120,39 @@ func TestStaleAndDisagreeingPricesAreNotOK(cur realm, t *testing.T) {
 	}
 }
 
+func TestOffMarketSourceIsLeftOutThenEarnsItsPlaceBack(cur realm, t *testing.T) {
+	reset()
+	setup(cur)
+	testing.SetRealm(testing.NewUserRealm(adminAddr))
+	AddReporter(cross(cur), carol)
+	if r := round(cur, 9500000000000); r.OK || r.Reason != "sources disagree" {
+		t.Fatalf("first off-market round: %+v; want sources disagree", r)
+	}
+	round(cur, 9500000000000)
+	if r := round(cur, 9500000000000); !r.OK || r.Fresh != 2 || r.Price != 9000500000000 {
+		t.Fatalf("after three misses: %+v; want OK from the two agreeing sources", r)
+	}
+	if r := round(cur, 9000500000000); !r.OK || r.Fresh != 3 {
+		t.Fatalf("carol back on the market: %+v; want all three counted again", r)
+	}
+	if out := Render(""); !strings.Contains(out, "/bad | 90005 | 0s | 57%") {
+		t.Errorf("render lacks carol's trust:\n%s", out)
+	}
+}
+
+// round: alice and bob quote the market, carol quotes carolPrice.
+// Each round is a new block, so the quotes are newer than the last ones.
+func round(cur realm, carolPrice int64) quality.Result {
+	testing.SkipHeights(1)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	Submit(cross(cur), "BTC/USD", quote("binance", 9000000000000, 0))
+	testing.SetRealm(testing.NewUserRealm(bob))
+	Submit(cross(cur), "BTC/USD", quote("kraken", 9001000000000, 0))
+	testing.SetRealm(testing.NewUserRealm(carol))
+	Submit(cross(cur), "BTC/USD", quote("bad", carolPrice, 0))
+	return Check("BTC/USD")
+}
+
 func TestRemoveReporterDropsItsQuotes(cur realm, t *testing.T) {
 	reset()
 	setup(cur)
@@ -208,7 +242,7 @@ func TestRender(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(alice))
 	Submit(cross(cur), "BTC/USD", quote("binance", 9000000000000, 1)+","+quote("kraken", 9000000000000, 1))
 	out := Render("")
-	for _, want := range []string{"| BTC/USD | 90000 | 100% | 2/2 | 0.00% | OK |", "/binance", "/kraken", alice.String()} {
+	for _, want := range []string{"| BTC/USD | 90000 | 100% | 2/2 | 0.00% | OK |", "/binance | 90000 | 1s | 100%", "/kraken", alice.String()} {
 		if !strings.Contains(out, want) {
 			t.Errorf("render lacks %q:\n%s", want, out)
 		}
