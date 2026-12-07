@@ -104,6 +104,7 @@ flowchart LR
 | `internal/adapter/httpapi` | `/v1/streams`, `/v1/incidents`, `/healthz`, `/readyz`, `/metrics`; the dashboard is Grafana (`deploy/grafana`) |
 | `gno/p/quality` | Gno pure package: `Evaluate` (median of fresh quotes, spread, confidence = coverage × agreement, OK flag with reason), `Median`; no state, no clock |
 | `gno/r/oracle` | Gno realm on gno.land: admin (`ownable`) manages reporters and rules; reporters `Submit` quotes; `GetPrice`/`Check` evaluate with `quality` at block time; events on every role or rule change; `Render` is the public page. Commit of the gno toolchain in `gno/VERSION`; `make gno-test` |
+| `gno/r/demo` | Gno realm that consumes the oracle like a lending or trading contract: `Use(asset)` accepts a price only when `OK` and confidence ≥ 80%, emits `PriceAccepted`/`PriceRefused`, keeps the last 20 decisions for `Render` |
 | `internal/platform/config` | environment variables → validated `Config`; knows no exchange by name: `Load` takes the declared `Source`s and returns one `Feed` per source in that order; stale overrides keyed by `domain.StreamKey` |
 | `internal/platform/logging` | `slog` JSON logger |
 | `internal/platform/metrics` | Prometheus registry; implements `app.Metrics` |
