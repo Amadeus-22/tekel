@@ -178,6 +178,14 @@ func TestTransferAdmin(cur realm, t *testing.T) {
 	TransferAdmin(cross(cur), adminAddr) // hand it back for the other tests
 }
 
+func TestBps(t *testing.T) {
+	for in, want := range map[int64]string{0: "0.00%", 9: "0.09%", 96: "0.96%", 100: "1.00%", 12345: "123.45%"} {
+		if got := bps(in); got != want {
+			t.Errorf("bps(%d) = %q, want %q", in, got, want)
+		}
+	}
+}
+
 func TestFormatPrice(t *testing.T) {
 	for in, want := range map[int64]string{
 		9001000000000: "90010",
@@ -200,7 +208,7 @@ func TestRender(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(alice))
 	Submit(cross(cur), "BTC/USD", quote("binance", 9000000000000, 1)+","+quote("kraken", 9000000000000, 1))
 	out := Render("")
-	for _, want := range []string{"| BTC/USD | 90000 | 100% | 2/2 | 0.0% | OK |", "/binance", "/kraken", alice.String()} {
+	for _, want := range []string{"| BTC/USD | 90000 | 100% | 2/2 | 0.00% | OK |", "/binance", "/kraken", alice.String()} {
 		if !strings.Contains(out, want) {
 			t.Errorf("render lacks %q:\n%s", want, out)
 		}
