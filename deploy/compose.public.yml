@@ -8,17 +8,45 @@ x-logging: &logging
   driver: json-file
   options: { max-size: "10m", max-file: "3" }
 
+# What every Tekel container on the server shares.
+x-tekel: &tekel
+  image: ghcr.io/amadeus-22/tekel:${TEKEL_VERSION:?set TEKEL_VERSION in .env}
+  mem_limit: 128m
+  logging: *logging
+
 name: tekel
 services:
   tekel:
-    build: !reset null
-    image: ghcr.io/amadeus-22/tekel:${TEKEL_VERSION:?set TEKEL_VERSION in .env}
+    <<: *tekel
     env_file: .env
+    build: !reset null
     ports: !override
       - "127.0.0.1:8081:8080"
-    mem_limit: 128m
     cpus: 0.5
-    logging: *logging
+
+  # A second Gno reporter (profile gno): its own key and its own exchange
+  # connections, so the oracle keeps a price when one instance stops. It does
+  # not read .env: it gets only the Gno settings below (taken from .env), so
+  # the CoinMarketCap key and alert secrets never reach it, and the exchanges
+  # are Tekel's defaults (Binance, Kraken, Coinbase). Its keybase lives in its
+  # own volume, under gno/.
+  reporter:
+    <<: *tekel
+    profiles: [gno]
+    restart: unless-stopped
+    environment:
+      TEKEL_LOG_LEVEL: ${TEKEL_LOG_LEVEL:-info}
+      TEKEL_GNO_KEY: tekel-reporter2
+      TEKEL_GNO_REALM: ${TEKEL_GNO_REALM:?set TEKEL_GNO_REALM in .env for the gno profile}
+      TEKEL_GNO_HOME: ${TEKEL_GNO_HOME:-}
+      TEKEL_GNO_PASSWORD_FILE: ${TEKEL_GNO_PASSWORD_FILE:-}
+      TEKEL_GNO_INTERVAL: ${TEKEL_GNO_INTERVAL:-60s}
+      TEKEL_GNO_GAS_WANTED: ${TEKEL_GNO_GAS_WANTED:-10000000}
+      TEKEL_GNO_GAS_FEE: ${TEKEL_GNO_GAS_FEE:-10000ugnot}
+    volumes:
+      - reporter-data:/var/lib/tekel
+    stop_grace_period: 15s
+    cpus: 0.3
 
   prometheus:
     mem_limit: 192m
@@ -53,3 +81,4 @@ services:
 volumes:
   caddy-data:
   caddy-config:
+  reporter-data:
