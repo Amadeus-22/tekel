@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math/big"
 	"slices"
 	"time"
 
@@ -26,6 +27,13 @@ type PricePublisher interface {
 	Publish(ctx context.Context, asset string, quotes []PriceQuote) error
 }
 
+// BookReader reads the best bid and ask of one pair from an exchange's public
+// API. The report quotes pairs that trade too rarely for a fresh last trade
+// (GNOT) from the middle of the book.
+type BookReader interface {
+	BestBidAsk(ctx context.Context, symbol string) (bid, ask domain.Decimal, err error)
+}
+
 // PriceReportMetrics counts publish attempts.
 type PriceReportMetrics interface {
 	PricePublished(asset string, ok bool)
@@ -40,6 +48,10 @@ type PriceReportConfig struct {
 	Interval, FirstDelay time.Duration
 	// MaxAge leaves out a stream whose last trade is older than this.
 	MaxAge time.Duration
+	// Books are the order books read on each publish, in this order, after
+	// the streams: the exchange (a key of PriceReportDeps.Books) and its own
+	// symbol, e.g. {kucoin GNOT-USDT}.
+	Books []domain.StreamKey
 }
 
 // PriceReportDeps are the price report's collaborators.
@@ -48,6 +60,8 @@ type PriceReportDeps struct {
 	Publisher PricePublisher
 	Metrics   PriceReportMetrics
 	Logger    *slog.Logger
+	// Books reads order books by exchange name; needed for cfg.Books.
+	Books map[string]BookReader
 	// Now is the clock; nil means time.Now.
 	Now func() time.Time
 }
@@ -72,6 +86,17 @@ func NewPriceReport(cfg PriceReportConfig, d PriceReportDeps) (*PriceReport, err
 	if d.Streams == nil || d.Publisher == nil || d.Metrics == nil || d.Logger == nil {
 		errs = append(errs, errors.New("streams, publisher, metrics and logger are required"))
 	}
+	for _, b := range cfg.Books {
+		asset, ok := reference.AssetFor(b.Symbol)
+		switch {
+		case d.Books[b.Exchange] == nil:
+			errs = append(errs, fmt.Errorf("no order book reader for %s", b.Exchange))
+		case !ok:
+			errs = append(errs, fmt.Errorf("%s %q is not a pair", b.Exchange, b.Symbol))
+		case !slices.Contains(cfg.Assets, asset.String()):
+			errs = append(errs, fmt.Errorf("%s %s is %s, which is not in the assets", b.Exchange, b.Symbol, asset))
+		}
+	}
 	if err := errors.Join(errs...); err != nil {
 		return nil, fmt.Errorf("new price report: %w", err)
 	}
@@ -90,6 +115,7 @@ func (r *PriceReport) Run(ctx context.Context) error {
 // Publish sends one round: every configured asset that has quotes.
 func (r *PriceReport) Publish(ctx context.Context) {
 	byAsset := r.quotes()
+	r.addBooks(ctx, byAsset)
 	for _, asset := range r.cfg.Assets {
 		quotes := byAsset[asset]
 		if len(quotes) == 0 {
@@ -123,4 +149,25 @@ func (r *PriceReport) quotes() map[string][]PriceQuote {
 		out[asset.String()] = append(out[asset.String()], PriceQuote{Source: s.Exchange, Price: price, Time: s.LastExchangeTime})
 	}
 	return out
+}
+
+// addBooks quotes each configured order book at the middle of its best bid
+// and ask, stamped with the time it was read. A book that cannot be read, or
+// is empty or crossed, is left out of this round.
+func (r *PriceReport) addBooks(ctx context.Context, byAsset map[string][]PriceQuote) {
+	for _, b := range r.cfg.Books {
+		asset, _ := reference.AssetFor(b.Symbol)
+		bid, ask, err := r.d.Books[b.Exchange].BestBidAsk(ctx, b.Symbol)
+		if err == nil && (bid.IsZero() || ask.IsZero() || bid.Rat().Cmp(ask.Rat()) > 0) {
+			err = fmt.Errorf("unusable book: bid %s, ask %s", bid, ask)
+		}
+		if err != nil {
+			r.d.Logger.Warn("price report: order book left out", "exchange", b.Exchange, "symbol", b.Symbol, "error", err.Error())
+			continue
+		}
+		mid := new(big.Rat).Add(bid.Rat(), ask.Rat())
+		mid.Quo(mid, big.NewRat(2, 1))
+		price := domain.MustDecimal(domain.FormatRat(mid))
+		byAsset[asset.String()] = append(byAsset[asset.String()], PriceQuote{Source: b.Exchange, Price: price, Time: r.d.Now()})
+	}
 }

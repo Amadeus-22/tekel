@@ -41,6 +41,8 @@ services:
       TEKEL_GNO_HOME:
       TEKEL_GNO_PASSWORD_FILE:
       TEKEL_GNO_INTERVAL:
+      TEKEL_GNO_ASSETS:
+      TEKEL_GNO_BOOKS:
       TEKEL_GNO_GAS_WANTED:
       TEKEL_GNO_GAS_FEE:
     volumes:

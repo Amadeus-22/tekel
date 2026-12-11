@@ -183,6 +183,7 @@ Durations use Go syntax (`500ms`, `30s`, `5m`).
 | `TEKEL_GNO_REMOTE`, `TEKEL_GNO_CHAIN_ID` | onyx-1 testnet | node RPC and chain ID |
 | `TEKEL_GNO_ASSETS` | `BTC/USD,ETH/USD` | assets to publish; each costs one transaction per interval |
 | `TEKEL_GNO_INTERVAL`, `TEKEL_GNO_MAX_AGE` | `60s`, `30s` | publish interval (minimum 10s); streams whose last trade is older are left out |
+| `TEKEL_GNO_BOOKS` | off | order books read on each publish, as `exchange:SYMBOL` (KuCoin and Kraken public APIs, no key), e.g. `kucoin:GNOT-USDT,kraken:GNOTUSD`; the quote is the middle of the best bid and ask, for pairs that trade too rarely for a fresh last trade. Add the asset to `TEKEL_GNO_ASSETS` |
 | `TEKEL_GNO_GAS_FEE`, `TEKEL_GNO_GAS_WANTED` | `15000ugnot`, `15000000` | flat fee per transaction and its gas limit; on onyx-1 (1 ugnot per 1000 gas) a 3-source `Submit` uses 8–10M gas with two reporters (per-source trust) |
 
 Endpoint URLs, spike, duplicate-window, buffer and shutdown settings are in
@@ -222,6 +223,10 @@ bare number. Code in [gno/](gno/).
 
 - Live oracle: [r/g15ldec…/oracle/v2](https://onyx.testnets.gno.land/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/oracle/v2)
 - A contract that uses it: [r/g15ldec…/demo/v3](https://onyx.testnets.gno.land/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/demo/v3)
+
+BTC/USD and ETH/USD come from the live trade streams. GNOT/USD, gno.land's own
+token, trades only a few times an hour, so a last trade is rarely fresh: Tekel
+quotes it from the KuCoin and Kraken order books instead (`TEKEL_GNO_BOOKS`).
 
 How the oracle judges a price ([gno/p/quality](gno/p/quality)):
 

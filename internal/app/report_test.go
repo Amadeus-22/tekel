@@ -132,3 +132,93 @@ func TestNewPriceReportValidates(t *testing.T) {
 		t.Error("missing deps: no error")
 	}
 }
+
+type fakeBook struct {
+	bid, ask string
+	err      error
+	asked    []string
+}
+
+func (f *fakeBook) BestBidAsk(_ context.Context, symbol string) (bid, ask domain.Decimal, err error) {
+	f.asked = append(f.asked, symbol)
+	if f.err != nil {
+		return domain.Decimal{}, domain.Decimal{}, f.err
+	}
+	return domain.MustDecimal(f.bid), domain.MustDecimal(f.ask), nil
+}
+
+func newBookReport(t *testing.T, pub *fakePublisher, books map[string]BookReader, pairs ...domain.StreamKey) *PriceReport {
+	t.Helper()
+	r, err := NewPriceReport(
+		PriceReportConfig{Assets: []string{"BTC/USD", "GNOT/USD"}, Interval: time.Minute, MaxAge: 30 * time.Second, Books: pairs},
+		PriceReportDeps{Streams: fakeLister([]StreamStatus{trade("kraken", "BTC/USD", "90000", time.Second, true)}),
+			Publisher: pub, Metrics: &fakeReportMetrics{}, Books: books,
+			Logger: slog.New(slog.DiscardHandler), Now: func() time.Time { return reportNow }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
+// A pair that trades rarely (GNOT) is quoted from the order book: the middle
+// of the best bid and ask, read when the report publishes.
+func TestPriceReportQuotesThinPairsFromTheBook(t *testing.T) {
+	pub := &fakePublisher{}
+	kucoin := &fakeBook{bid: "0.04451", ask: "0.04454"}
+	kraken := &fakeBook{bid: "0.04456", ask: "0.04457"}
+	newBookReport(t, pub, map[string]BookReader{"kucoin": kucoin, "kraken": kraken},
+		domain.StreamKey{Exchange: "kucoin", Symbol: "GNOT-USDT"}, domain.StreamKey{Exchange: "kraken", Symbol: "GNOTUSD"}).Publish(context.Background())
+
+	if len(pub.calls) != 2 || pub.calls[1].asset != "GNOT/USD" {
+		t.Fatalf("published %+v, want BTC/USD then GNOT/USD", pub.calls)
+	}
+	got := pub.calls[1].quotes
+	want := []PriceQuote{
+		{Source: "kucoin", Price: domain.MustDecimal("0.044525"), Time: reportNow},
+		{Source: "kraken", Price: domain.MustDecimal("0.044565"), Time: reportNow},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("GNOT/USD quotes = %+v", got)
+	}
+	for i := range want {
+		if got[i].Source != want[i].Source || got[i].Price.String() != want[i].Price.String() || !got[i].Time.Equal(want[i].Time) {
+			t.Errorf("quote %d = %+v, want %+v", i, got[i], want[i])
+		}
+	}
+	if len(kucoin.asked) != 1 || kucoin.asked[0] != "GNOT-USDT" {
+		t.Errorf("kucoin asked for %v", kucoin.asked)
+	}
+}
+
+// A book that cannot be read, or is empty or crossed, is left out; the
+// other quotes are still published.
+func TestPriceReportLeavesOutUnusableBooks(t *testing.T) {
+	for name, bad := range map[string]*fakeBook{
+		"error":   {err: errors.New("timeout")},
+		"zero":    {bid: "0", ask: "0.0445"},
+		"crossed": {bid: "0.0450", ask: "0.0445"},
+	} {
+		pub := &fakePublisher{}
+		newBookReport(t, pub, map[string]BookReader{"kucoin": bad, "kraken": &fakeBook{bid: "0.04456", ask: "0.04457"}},
+			domain.StreamKey{Exchange: "kucoin", Symbol: "GNOT-USDT"}, domain.StreamKey{Exchange: "kraken", Symbol: "GNOTUSD"}).Publish(context.Background())
+		if len(pub.calls) != 2 || len(pub.calls[1].quotes) != 1 || pub.calls[1].quotes[0].Source != "kraken" {
+			t.Errorf("%s: published %+v, want only kraken for GNOT/USD", name, pub.calls)
+		}
+	}
+}
+
+func TestNewPriceReportValidatesBooks(t *testing.T) {
+	books := map[string]BookReader{"kucoin": &fakeBook{}}
+	deps := PriceReportDeps{Streams: fakeLister(nil), Publisher: &fakePublisher{}, Metrics: &fakeReportMetrics{},
+		Logger: slog.New(slog.DiscardHandler), Books: books}
+	for name, pair := range map[string]domain.StreamKey{
+		"no reader":        {Exchange: "binance", Symbol: "GNOTUSDT"},
+		"unknown pair":     {Exchange: "kucoin", Symbol: "GNOT"},
+		"asset not wanted": {Exchange: "kucoin", Symbol: "SOL-USDT"},
+	} {
+		cfg := PriceReportConfig{Assets: []string{"GNOT/USD"}, Interval: time.Minute, MaxAge: time.Minute, Books: []domain.StreamKey{pair}}
+		if _, err := NewPriceReport(cfg, deps); err == nil {
+			t.Errorf("%s: no error", name)
+		}
+	}
+}

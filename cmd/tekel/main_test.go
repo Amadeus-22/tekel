@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -208,3 +209,31 @@ func TestPriceReportIsOffWithoutARealm(t *testing.T) {
 		t.Fatal("priceReport with an unreadable password file: no error")
 	}
 }
+
+// TestPriceReportReadsTheConfiguredBooks: KuCoin and Kraken have order book
+// readers; a book on an exchange without one stops the start.
+func TestPriceReportReadsTheConfiguredBooks(t *testing.T) {
+	cfg, err := config.Load(func(string) (string, bool) { return "", false }, sourceConfigs())
+	if err != nil {
+		t.Fatal(err)
+	}
+	pass := filepath.Join(t.TempDir(), "pass")
+	if err := os.WriteFile(pass, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg.Gno.Realm, cfg.Gno.PasswordFile = "gno.land/r/g1x/oracle", pass
+	cfg.Gno.Assets = []string{"GNOT/USD"}
+	cfg.Gno.Books = []domain.StreamKey{{Exchange: "kucoin", Symbol: "GNOT-USDT"}, {Exchange: "kraken", Symbol: "GNOTUSD"}}
+	var streams noStreams
+	if r, err := priceReport(cfg, streams, slog.New(slog.DiscardHandler), metrics.New()); r == nil || err != nil {
+		t.Fatalf("priceReport with KuCoin and Kraken books = %v, %v", r, err)
+	}
+	cfg.Gno.Books = []domain.StreamKey{{Exchange: "binance", Symbol: "GNOTUSDT"}}
+	if _, err := priceReport(cfg, streams, slog.New(slog.DiscardHandler), metrics.New()); err == nil || !strings.Contains(err.Error(), "no order book reader for binance") {
+		t.Fatalf("priceReport with a Binance book: %v", err)
+	}
+}
+
+type noStreams struct{}
+
+func (noStreams) Streams() []app.StreamStatus { return nil }

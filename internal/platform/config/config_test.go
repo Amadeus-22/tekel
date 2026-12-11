@@ -1,6 +1,7 @@
 package config
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -193,20 +194,26 @@ func TestGno(t *testing.T) {
 	c, err = Load(env(map[string]string{
 		"TEKEL_GNO_REALM": "gno.land/r/g1x/oracle", "TEKEL_GNO_PASSWORD_FILE": "/run/secrets/pass",
 		"TEKEL_GNO_ASSETS": "BTC/USD", "TEKEL_GNO_INTERVAL": "2m",
+		"TEKEL_GNO_BOOKS": "kucoin:GNOT-USDT, kraken:GNOTUSD",
 	}), sources)
 	if err != nil {
 		t.Fatal(err)
 	}
 	g := c.Gno
+	if want := []domain.StreamKey{{Exchange: "kucoin", Symbol: "GNOT-USDT"}, {Exchange: "kraken", Symbol: "GNOTUSD"}}; !slices.Equal(g.Books, want) {
+		t.Errorf("books = %v, want %v", g.Books, want)
+	}
 	if !g.On() || g.ChainID != "onyx-1" || g.Key != "tekel-reporter" || g.Interval != 2*time.Minute ||
 		len(g.Assets) != 1 || g.GasWanted != 15_000_000 || g.GasFee != "15000ugnot" || g.Remote != "https://rpc.onyx.testnets.gno.land:443" {
 		t.Errorf("gno = %+v", g)
 	}
 	_, err = Load(env(map[string]string{
 		"TEKEL_GNO_REALM": "gno.land/p/g1x/quality", "TEKEL_GNO_INTERVAL": "1s", "TEKEL_GNO_ASSETS": "",
+		"TEKEL_GNO_BOOKS": "kucoin",
 	}), sources)
 	for _, want := range []string{"TEKEL_GNO_REALM must be a realm path", "TEKEL_GNO_PASSWORD_FILE must be set",
-		"TEKEL_GNO_INTERVAL must be at least 10s", "TEKEL_GNO_ASSETS must name at least one asset"} {
+		"TEKEL_GNO_INTERVAL must be at least 10s", "TEKEL_GNO_ASSETS must name at least one asset",
+		`TEKEL_GNO_BOOKS: want exchange:SYMBOL, got "kucoin"`} {
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("error %v lacks %q", err, want)
 		}
