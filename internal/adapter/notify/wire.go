@@ -60,8 +60,12 @@ type story struct {
 	inc                               domain.Incident
 }
 
-// maxLede keeps the caption under Telegram's 1024 characters whatever the detail.
-const maxLede = 300
+// maxLede and maxFooter keep the caption under Telegram's 1024 characters
+// whatever the detail and the footer.
+const (
+	maxLede   = 300
+	maxFooter = 200
+)
 
 func newStory(inc domain.Incident) story {
 	ex := exchangeNames[inc.Exchange]
@@ -83,14 +87,20 @@ func newStory(inc domain.Incident) story {
 
 func hasWindow(inc domain.Incident) bool { return !inc.Start.IsZero() && !inc.End.IsZero() }
 
+// cut shortens s to n characters, marking the cut.
+func cut(s string, n int) string {
+	if utf8.RuneCountInString(s) <= n {
+		return s
+	}
+	return string([]rune(s)[:n-1]) + "…"
+}
+
 // lede: the detail as a sentence, cut to maxLede characters.
 func lede(detail string) string {
 	if detail == "" {
 		return ""
 	}
-	if utf8.RuneCountInString(detail) > maxLede {
-		detail = string([]rune(detail)[:maxLede-1]) + "…"
-	}
+	detail = cut(detail, maxLede)
 	r, size := utf8.DecodeRuneInString(detail)
 	return string(unicode.ToUpper(r)) + detail[size:] + "."
 }
@@ -125,7 +135,8 @@ func (s story) window() string {
 }
 
 // Message is the plain-text alert webhooks post (Slack, Discord, your own).
-func Message(inc domain.Incident) string {
+// A non-empty footer (TEKEL_ALERT_FOOTER) closes it.
+func Message(inc domain.Incident, footer string) string {
 	s := newStory(inc)
 	var b strings.Builder
 	b.WriteString("Tekel Wire · " + s.Headline + "\n")
@@ -137,11 +148,14 @@ func Message(inc domain.Incident) string {
 	}
 	fmt.Fprintf(&b, "detected %s UTC · check %s\n", inc.DetectedAt.UTC().Format(day+" "+clock), inc.Kind)
 	b.WriteString("Why it matters: " + s.Meaning)
+	if footer != "" {
+		b.WriteString("\n" + cut(footer, maxFooter))
+	}
 	return b.String()
 }
 
-// caption is the Telegram HTML under the card.
-func caption(inc domain.Incident) string {
+// caption is the Telegram HTML under the card, closed by footer if set.
+func caption(inc domain.Incident, footer string) string {
 	s := newStory(inc)
 	e := html.EscapeString
 	var b strings.Builder
@@ -163,5 +177,8 @@ func caption(inc domain.Incident) string {
 	}
 	fact("Detected", inc.DetectedAt.UTC().Format(clock)+" UTC")
 	b.WriteString("\n<b>Why it matters</b>\n" + e(s.Meaning))
+	if footer != "" {
+		b.WriteString("\n\n" + e(cut(footer, maxFooter)))
+	}
 	return b.String()
 }

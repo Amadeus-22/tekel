@@ -17,10 +17,10 @@ import (
 func buildSenders(cfg config.Config, client *http.Client) []notify.Sender {
 	var out []notify.Sender
 	if cfg.WebhookURL != "" {
-		out = append(out, notify.Webhook{URL: cfg.WebhookURL, Client: client})
+		out = append(out, notify.Webhook{URL: cfg.WebhookURL, Footer: cfg.AlertFooter, Client: client})
 	}
 	if cfg.TelegramBotToken != "" {
-		out = append(out, notify.Telegram{Token: cfg.TelegramBotToken, ChatID: cfg.TelegramChatID, Client: client})
+		out = append(out, notify.Telegram{Token: cfg.TelegramBotToken, ChatID: cfg.TelegramChatID, Footer: cfg.AlertFooter, Client: client})
 	}
 	return out
 }

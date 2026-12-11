@@ -111,7 +111,7 @@ func newStore(t *testing.T, next *memStore, c *counter, senders ...Sender) *Stor
 
 func TestWebhookPayloadByHost(t *testing.T) {
 	srv, got := receiver(t, http.StatusOK, 0)
-	text := Message(gap("BTCUSDT"))
+	text := Message(gap("BTCUSDT"), "")
 	for _, tc := range []struct{ name, field string }{
 		{"hooks.slack.com", "text"}, {"discord.com", "content"}, {"example.org", "text"},
 	} {
@@ -158,12 +158,12 @@ func TestTelegramSendsTheCardWithTheStory(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 
-	tg := Telegram{Token: "123:SECRET", ChatID: "-100", API: srv.URL}
+	tg := Telegram{Token: "123:SECRET", ChatID: "-100", API: srv.URL, Footer: "contact"}
 	if err := tg.Send(context.Background(), quiet()); err != nil {
 		t.Fatal(err)
 	}
 	req := <-got
-	if req.path != "/bot123:SECRET/sendPhoto" || req.chat != "-100" || req.mode != "HTML" || req.caption != caption(quiet()) {
+	if req.path != "/bot123:SECRET/sendPhoto" || req.chat != "-100" || req.mode != "HTML" || req.caption != caption(quiet(), "contact") {
 		t.Fatalf("telegram request = %+v", req)
 	}
 	if !bytes.Equal(req.photo, card(domain.KindStaleStream)) {

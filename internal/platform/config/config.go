@@ -48,6 +48,8 @@ type Config struct {
 	WebhookURL       string
 	TelegramBotToken string
 	TelegramChatID   string
+	// AlertFooter closes every alert, e.g. a link or a contact; empty for none.
+	AlertFooter string
 
 	// Reference prices (CoinMarketCap): off unless CMCAPIKey is set.
 	CMCAPIKey          string
@@ -151,6 +153,7 @@ func Load(lookup Lookup, sources []Source) (Config, error) {
 		WebhookURL:       p.str("TEKEL_WEBHOOK_URL", ""),
 		TelegramBotToken: p.str("TEKEL_TELEGRAM_BOT_TOKEN", ""),
 		TelegramChatID:   p.str("TEKEL_TELEGRAM_CHAT_ID", ""),
+		AlertFooter:      p.str("TEKEL_ALERT_FOOTER", ""),
 
 		CMCAPIKey:          p.str("TEKEL_CMC_API_KEY", ""),
 		CMCURL:             p.str("TEKEL_CMC_URL", "https://pro-api.coinmarketcap.com"),

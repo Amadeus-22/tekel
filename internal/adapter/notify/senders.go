@@ -20,7 +20,9 @@ import (
 // takes {"text"}, Discord {"content"}, anything else gets {"text"} plus the
 // incident as structured fields, for your own receiver.
 type Webhook struct {
-	URL    string
+	URL string
+	// Footer closes every message (TEKEL_ALERT_FOOTER); empty for none.
+	Footer string
 	Client *http.Client
 }
 
@@ -29,7 +31,7 @@ func (w Webhook) Name() string { return "webhook" }
 
 // Send implements Sender.
 func (w Webhook) Send(ctx context.Context, inc domain.Incident) error {
-	text := Message(inc)
+	text := Message(inc, w.Footer)
 	u, err := url.Parse(w.URL)
 	if err != nil {
 		return fmt.Errorf("webhook url: %w", err)
@@ -73,6 +75,8 @@ const TelegramAPI = "https://api.telegram.org"
 type Telegram struct {
 	Token  string
 	ChatID string
+	// Footer closes every caption (TEKEL_ALERT_FOOTER); empty for none.
+	Footer string
 	// API defaults to TelegramAPI.
 	API    string
 	Client *http.Client
@@ -89,7 +93,7 @@ func (t Telegram) Send(ctx context.Context, inc domain.Incident) error {
 	}
 	var body bytes.Buffer
 	mw := multipart.NewWriter(&body)
-	for _, f := range [][2]string{{"chat_id", t.ChatID}, {"parse_mode", "HTML"}, {"caption", caption(inc)}} {
+	for _, f := range [][2]string{{"chat_id", t.ChatID}, {"parse_mode", "HTML"}, {"caption", caption(inc, t.Footer)}} {
 		if err := mw.WriteField(f[0], f[1]); err != nil {
 			return fmt.Errorf("telegram: encode: %w", err)
 		}

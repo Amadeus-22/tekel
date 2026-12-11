@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Amadeus-22/tekel/internal/adapter/notify"
 	"github.com/Amadeus-22/tekel/internal/app"
 	"github.com/Amadeus-22/tekel/internal/domain"
 	"github.com/Amadeus-22/tekel/internal/platform/config"
@@ -174,10 +175,16 @@ func TestAlertingIsOffWithoutASender(t *testing.T) {
 	if got, alerts, err = alerting(cfg, store, slog.New(slog.DiscardHandler), metrics.New()); err != nil || alerts == nil || got == store {
 		t.Fatalf("alerting with Telegram = %v, %v, %v; want a notifier wrapping the store", got, alerts, err)
 	}
-	cfg.WebhookURL = "https://example.test/hook"
+	cfg.WebhookURL, cfg.AlertFooter = "https://example.test/hook", "contact"
 	var names []string
 	for _, s := range buildSenders(cfg, nil) {
 		names = append(names, s.Name())
+		if w, ok := s.(notify.Webhook); ok && w.Footer != "contact" {
+			t.Errorf("webhook footer = %q", w.Footer)
+		}
+		if tg, ok := s.(notify.Telegram); ok && tg.Footer != "contact" {
+			t.Errorf("telegram footer = %q", tg.Footer)
+		}
 	}
 	if want := "webhook telegram"; strings.Join(names, " ") != want {
 		t.Errorf("senders = %v, want %s", names, want)

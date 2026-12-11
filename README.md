@@ -171,6 +171,7 @@ Durations use Go syntax (`500ms`, `30s`, `5m`).
 | `TEKEL_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 | `TEKEL_TELEGRAM_BOT_TOKEN`, `TEKEL_TELEGRAM_CHAT_ID` | off | send alerts to a Telegram chat through your bot (set both) |
 | `TEKEL_WEBHOOK_URL` | off | send alerts to a Slack or Discord incoming webhook, or any URL (JSON with the incident) |
+| `TEKEL_ALERT_FOOTER` | off | a line that closes every alert, e.g. a link or a contact (up to 200 characters) |
 | `TEKEL_CMC_API_KEY` | off | compare every trade stream with CoinMarketCap's price ([docs/coinmarketcap.md](docs/coinmarketcap.md)) |
 | `TEKEL_REFERENCE_INTERVAL` | `60s` | how often reference prices are fetched (minimum 10s; one request per quote currency) |
 | `TEKEL_REFERENCE_THRESHOLD` | `0.01` | relative distance that raises `price_deviation` (0.01 = 1%) |

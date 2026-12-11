@@ -150,7 +150,7 @@ func TestAlerts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(c.AlertKinds) != 2 || c.AlertKinds[0] != domain.KindSequenceGap || c.WebhookURL != "" || c.TelegramBotToken != "" {
+	if len(c.AlertKinds) != 2 || c.AlertKinds[0] != domain.KindSequenceGap || c.WebhookURL != "" || c.TelegramBotToken != "" || c.AlertFooter != "" {
 		t.Errorf("alert defaults = %v %q %q, want gaps and stale streams, no sender", c.AlertKinds, c.WebhookURL, c.TelegramBotToken)
 	}
 	_, err = Load(env(map[string]string{
