@@ -13,21 +13,18 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"strings"
 	"time"
 
+	"github.com/Amadeus-22/tekel/internal/adapter/httpjson"
 	"github.com/Amadeus-22/tekel/internal/domain"
 	"github.com/Amadeus-22/tekel/internal/domain/reference"
 )
 
 // DefaultURL is the Pro API base URL.
 const DefaultURL = "https://pro-api.coinmarketcap.com"
-
-// maxBody caps how much of a response is read.
-const maxBody = 4 << 20
 
 // Client calls the CoinMarketCap Pro API.
 type Client struct {
@@ -112,26 +109,12 @@ func (c Client) get(ctx context.Context, path string, q url.Values, out any, st 
 	if len(q) > 0 {
 		u += "?" + q.Encode()
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
-	if err != nil {
-		return fmt.Errorf("build request: %w", err)
-	}
-	req.Header.Set("X-CMC_PRO_API_KEY", c.Key)
-	req.Header.Set("Accept", "application/json")
-	client := c.HTTP
-	if client == nil {
-		client = http.DefaultClient
-	}
-	resp, err := client.Do(req)
+	code, err := httpjson.Get(ctx, c.HTTP, u, map[string]string{"X-CMC_PRO_API_KEY": c.Key}, out)
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
-	if err := json.NewDecoder(io.LimitReader(resp.Body, maxBody)).Decode(out); err != nil {
-		return fmt.Errorf("HTTP %d: decode: %w", resp.StatusCode, err)
-	}
-	if resp.StatusCode/100 != 2 || st.Status.ErrorCode != 0 {
-		return fmt.Errorf("HTTP %d, error %d: %s", resp.StatusCode, st.Status.ErrorCode, st.Status.ErrorMessage)
+	if code/100 != 2 || st.Status.ErrorCode != 0 {
+		return fmt.Errorf("HTTP %d, error %d: %s", code, st.Status.ErrorCode, st.Status.ErrorMessage)
 	}
 	return nil
 }

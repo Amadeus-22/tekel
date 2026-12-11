@@ -74,8 +74,11 @@ type Gno struct {
 	GasFee       string
 	GasWanted    int
 	Assets       []string
-	Interval     time.Duration
-	MaxAge       time.Duration
+	// Books: order books read on each publish, for pairs that trade too
+	// rarely for a fresh last trade (TEKEL_GNO_BOOKS, e.g. kucoin:GNOT-USDT).
+	Books    []domain.StreamKey
+	Interval time.Duration
+	MaxAge   time.Duration
 }
 
 // On reports whether the price report runs.
@@ -171,6 +174,7 @@ func Load(lookup Lookup, sources []Source) (Config, error) {
 			GasFee:       p.str("TEKEL_GNO_GAS_FEE", "15000ugnot"),
 			GasWanted:    p.integer("TEKEL_GNO_GAS_WANTED", 15_000_000),
 			Assets:       p.list("TEKEL_GNO_ASSETS", "BTC/USD,ETH/USD"),
+			Books:        p.streams("TEKEL_GNO_BOOKS"),
 			Interval:     p.duration("TEKEL_GNO_INTERVAL", 60*time.Second),
 			MaxAge:       p.duration("TEKEL_GNO_MAX_AGE", 30*time.Second),
 		},
@@ -322,13 +326,33 @@ func (p *parser) overrides(key string) map[domain.StreamKey]time.Duration {
 			continue
 		}
 		stream, dur, found := strings.Cut(item, "=")
-		exchange, symbol, hasColon := strings.Cut(stream, ":")
+		k, isKey := streamKey(stream)
 		d, err := time.ParseDuration(dur)
-		if !found || !hasColon || exchange == "" || symbol == "" || err != nil || d <= 0 {
+		if !found || !isKey || err != nil || d <= 0 {
 			p.fail("%s: want exchange:SYMBOL=duration, got %q", key, item)
 			continue
 		}
-		out[domain.StreamKey{Exchange: exchange, Symbol: symbol}] = d
+		out[k] = d
 	}
 	return out
+}
+
+// streams reads a list of exchange:SYMBOL.
+func (p *parser) streams(key string) []domain.StreamKey {
+	var out []domain.StreamKey
+	for _, item := range p.list(key, "") {
+		k, ok := streamKey(item)
+		if !ok {
+			p.fail("%s: want exchange:SYMBOL, got %q", key, item)
+			continue
+		}
+		out = append(out, k)
+	}
+	return out
+}
+
+// streamKey parses "exchange:SYMBOL".
+func streamKey(s string) (domain.StreamKey, bool) {
+	exchange, symbol, ok := strings.Cut(s, ":")
+	return domain.StreamKey{Exchange: exchange, Symbol: symbol}, ok && exchange != "" && symbol != ""
 }

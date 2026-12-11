@@ -2,9 +2,12 @@ package main
 
 import (
 	"log/slog"
+	"net/http"
 	"time"
 
 	"github.com/Amadeus-22/tekel/internal/adapter/gno"
+	"github.com/Amadeus-22/tekel/internal/adapter/kraken"
+	"github.com/Amadeus-22/tekel/internal/adapter/kucoin"
 	"github.com/Amadeus-22/tekel/internal/app"
 	"github.com/Amadeus-22/tekel/internal/platform/config"
 	"github.com/Amadeus-22/tekel/internal/platform/metrics"
@@ -26,7 +29,17 @@ func priceReport(cfg config.Config, streams app.StreamLister, log *slog.Logger, 
 		return nil, err
 	}
 	return app.NewPriceReport(
-		app.PriceReportConfig{Assets: g.Assets, Interval: g.Interval, FirstDelay: 15 * time.Second, MaxAge: g.MaxAge},
-		app.PriceReportDeps{Streams: streams, Publisher: pub, Metrics: m, Logger: log},
+		app.PriceReportConfig{Assets: g.Assets, Interval: g.Interval, FirstDelay: 15 * time.Second, MaxAge: g.MaxAge, Books: g.Books},
+		app.PriceReportDeps{Streams: streams, Publisher: pub, Metrics: m, Logger: log, Books: bookReaders()},
 	)
+}
+
+// bookReaders: the exchanges whose public order book TEKEL_GNO_BOOKS can name.
+// Adding one: its BestBidAsk in internal/adapter/<exchange>, one entry here.
+func bookReaders() map[string]app.BookReader {
+	c := &http.Client{Timeout: 10 * time.Second}
+	return map[string]app.BookReader{
+		kucoin.Exchange: kucoin.Book{Client: c},
+		kraken.Exchange: kraken.Book{Client: c},
+	}
 }

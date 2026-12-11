@@ -1,0 +1,13 @@
+{
+    "code": "200000",
+    "data": {
+        "time": 1797019360575,
+        "sequence": "132743045",
+        "price": "0.04452",
+        "size": "589.1",
+        "bestBid": "0.04451",
+        "bestBidSize": "1727.6",
+        "bestAsk": "0.04454",
+        "bestAskSize": "100"
+    }
+}
