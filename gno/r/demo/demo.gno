@@ -59,7 +59,7 @@ func Use(cur realm, asset string) bool {
 func Render(_ string) string {
 	var b strings.Builder
 	b.WriteString("# Tekel Oracle: demo consumer\n\n")
-	b.WriteString("This contract acts on a price only when the [oracle](/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/oracle) ")
+	b.WriteString("This contract acts on a price only when the [oracle](/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/oracle/v2) ")
 	b.WriteString("says it is OK and its confidence is at least " + strconv.Itoa(MinConfidence) + "%. ")
 	b.WriteString("Call `Use(\"BTC/USD\")` to try it.\n\n")
 	if len(history) == 0 {
