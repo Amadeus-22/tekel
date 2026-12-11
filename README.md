@@ -190,10 +190,20 @@ Endpoint URLs, spike, duplicate-window, buffer and shutdown settings are in
 ## Alerts
 
 Set a Telegram bot or a webhook and Tekel tells you the moment data goes
-missing, instead of you finding out from a broken backtest:
+missing, instead of you finding out from a broken backtest. Each alert reads
+like a short news item, the Tekel Wire: a headline, the numbers, the facts and
+why it matters. Telegram gets it under a card for the incident kind
+([cards](internal/adapter/notify/cards), drawn by `scripts/alert-cards.sh`):
+
+<img src="internal/adapter/notify/cards/stale_stream.png" alt="Tekel Wire card: stream went quiet" width="480">
+
+Webhooks get the same story as plain text:
 
 ```
-tekel: binance BTCUSDT sequence_gap — 3 trades missing after id 100 (2026-11-21 11:59:58 → 12:00:00 UTC)
+Tekel Wire · Kraken ETH/USD went quiet for 61 seconds
+No trade for 1m0.913s (threshold 1m0s).
+Window 08:16:02 → 08:17:03 UTC · detected Thu 10 Dec 2026 08:17:03 UTC · check stale_stream
+Why it matters: No trade arrived for longer than the limit. Quiet hours do this; repeats on one stream point to a stuck feed.
 ```
 
 Alerts never slow the feeds down: the incident is saved first, notifications go

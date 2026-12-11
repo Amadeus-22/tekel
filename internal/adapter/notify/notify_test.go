@@ -1,6 +1,7 @@
 package notify
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -8,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -114,12 +116,12 @@ func TestWebhookPayloadByHost(t *testing.T) {
 		{"hooks.slack.com", "text"}, {"discord.com", "content"}, {"example.org", "text"},
 	} {
 		w := Webhook{URL: "https://" + tc.name + "/hook", Client: redirectTo(srv.URL)}
-		if err := w.Send(context.Background(), gap("BTCUSDT"), text); err != nil {
+		if err := w.Send(context.Background(), gap("BTCUSDT")); err != nil {
 			t.Fatalf("%s: %v", tc.name, err)
 		}
 		body := wait(t, got)
 		if body[tc.field] != text {
-			t.Errorf("%s: %s = %v, want the one-line message", tc.name, tc.field, body[tc.field])
+			t.Errorf("%s: %s = %v, want Message", tc.name, tc.field, body[tc.field])
 		}
 		if _, ok := body["incident"]; ok != (tc.name == "example.org") {
 			t.Errorf("%s: structured incident present = %v", tc.name, ok)
@@ -127,19 +129,56 @@ func TestWebhookPayloadByHost(t *testing.T) {
 	}
 }
 
-func TestTelegramSendsToTheBotChatWithoutLeakingTheToken(t *testing.T) {
-	srv, got := receiver(t, http.StatusOK, 0)
+// TestTelegramSendsTheCardWithTheStory replays answers recorded from the
+// Bot API (testdata/telegram): a sent photo, and a chat the bot cannot reach.
+func TestTelegramSendsTheCardWithTheStory(t *testing.T) {
+	type request struct {
+		path, chat, mode, caption string
+		photo                     []byte
+	}
+	got := make(chan request, 1)
+	answer := "sendPhoto_ok.json"
+	status := http.StatusOK
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req request
+		req.path = r.URL.Path
+		if err := r.ParseMultipartForm(1 << 20); err == nil {
+			req.chat, req.mode, req.caption = r.FormValue("chat_id"), r.FormValue("parse_mode"), r.FormValue("caption")
+			if f, _, err := r.FormFile("photo"); err == nil {
+				req.photo, _ = io.ReadAll(f)
+			}
+		}
+		got <- req
+		raw, err := os.ReadFile("testdata/telegram/" + answer)
+		if err != nil {
+			t.Error(err)
+		}
+		w.WriteHeader(status)
+		_, _ = w.Write(raw)
+	}))
+	t.Cleanup(srv.Close)
+
 	tg := Telegram{Token: "123:SECRET", ChatID: "-100", API: srv.URL}
-	if err := tg.Send(context.Background(), gap("X"), "hello"); err != nil {
+	if err := tg.Send(context.Background(), quiet()); err != nil {
 		t.Fatal(err)
 	}
-	body := wait(t, got)
-	if body["_path"] != "/bot123:SECRET/sendMessage" || body["chat_id"] != "-100" || body["text"] != "hello" {
-		t.Fatalf("telegram request = %v", body)
+	req := <-got
+	if req.path != "/bot123:SECRET/sendPhoto" || req.chat != "-100" || req.mode != "HTML" || req.caption != caption(quiet()) {
+		t.Fatalf("telegram request = %+v", req)
+	}
+	if !bytes.Equal(req.photo, card(domain.KindStaleStream)) {
+		t.Fatalf("photo is not the stale_stream card (%d bytes)", len(req.photo))
+	}
+
+	answer, status = "sendPhoto_chat_not_found.json", http.StatusBadRequest
+	err := tg.Send(context.Background(), quiet())
+	<-got
+	if err == nil || !strings.Contains(err.Error(), "chat not found") || strings.Contains(err.Error(), "SECRET") {
+		t.Fatalf("error = %v, want Telegram's reason without the token", err)
 	}
 	// An unreachable API must not echo the URL (and so the token) in the error.
 	tg.API = "http://127.0.0.1:1"
-	err := tg.Send(context.Background(), gap("X"), "hello")
+	err = tg.Send(context.Background(), quiet())
 	if err == nil || strings.Contains(err.Error(), "SECRET") {
 		t.Fatalf("error = %v, want a failure that does not contain the token", err)
 	}
@@ -229,13 +268,6 @@ func TestSlowEndpointNeverBlocksSave(t *testing.T) {
 	}
 	if len(next.saved) != 20 || c.get("/dropped") == 0 {
 		t.Fatalf("saved %d, dropped %d: want every incident saved and notifications dropped", len(next.saved), c.get("/dropped"))
-	}
-}
-
-func TestMessage(t *testing.T) {
-	want := "tekel: binance BTCUSDT sequence_gap — 3 trades missing after id 100 (2026-11-21 11:59:58 → 12:00:00 UTC)"
-	if got := Message(gap("BTCUSDT")); got != want {
-		t.Fatalf("Message =\n%s\nwant\n%s", got, want)
 	}
 }
 

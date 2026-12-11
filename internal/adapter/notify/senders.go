@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"strings"
@@ -27,7 +28,8 @@ type Webhook struct {
 func (w Webhook) Name() string { return "webhook" }
 
 // Send implements Sender.
-func (w Webhook) Send(ctx context.Context, inc domain.Incident, text string) error {
+func (w Webhook) Send(ctx context.Context, inc domain.Incident) error {
+	text := Message(inc)
 	u, err := url.Parse(w.URL)
 	if err != nil {
 		return fmt.Errorf("webhook url: %w", err)
@@ -79,32 +81,53 @@ type Telegram struct {
 // Name implements Sender.
 func (t Telegram) Name() string { return "telegram" }
 
-// Send implements Sender.
-func (t Telegram) Send(ctx context.Context, _ domain.Incident, text string) error {
+// Send implements Sender: the kind's card with the story as its caption.
+func (t Telegram) Send(ctx context.Context, inc domain.Incident) error {
 	api := t.API
 	if api == "" {
 		api = TelegramAPI
 	}
-	body := map[string]any{"chat_id": t.ChatID, "text": text, "disable_web_page_preview": true}
-	// The token is part of the URL: postJSON never puts the URL in an error.
-	return postJSON(ctx, t.Client, api+"/bot"+t.Token+"/sendMessage", body, "telegram")
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	for _, f := range [][2]string{{"chat_id", t.ChatID}, {"parse_mode", "HTML"}, {"caption", caption(inc)}} {
+		if err := mw.WriteField(f[0], f[1]); err != nil {
+			return fmt.Errorf("telegram: encode: %w", err)
+		}
+	}
+	photo, err := mw.CreateFormFile("photo", string(inc.Kind)+".png")
+	if err == nil {
+		_, err = photo.Write(card(inc.Kind))
+	}
+	if err == nil {
+		err = mw.Close()
+	}
+	if err != nil {
+		return fmt.Errorf("telegram: encode: %w", err)
+	}
+	// The token is part of the URL: post never puts the URL in an error.
+	return post(ctx, t.Client, api+"/bot"+t.Token+"/sendPhoto", mw.FormDataContentType(), &body, "telegram")
 }
 
-// postJSON posts body and fails on a non-2xx answer. Errors name the sender,
-// never the URL, which may carry a secret.
+// postJSON posts body as JSON; see post.
 func postJSON(ctx context.Context, c *http.Client, target string, body any, name string) error {
-	if c == nil {
-		c = http.DefaultClient
-	}
 	raw, err := json.Marshal(body)
 	if err != nil {
 		return fmt.Errorf("%s: encode: %w", name, err)
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, bytes.NewReader(raw))
+	return post(ctx, c, target, "application/json", bytes.NewReader(raw), name)
+}
+
+// post sends body and fails on a non-2xx answer. Errors name the sender,
+// never the URL, which may carry a secret.
+func post(ctx context.Context, c *http.Client, target, contentType string, body io.Reader, name string) error {
+	if c == nil {
+		c = http.DefaultClient
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, body)
 	if err != nil {
 		return fmt.Errorf("%s: build request", name)
 	}
-	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Content-Type", contentType)
 	resp, err := c.Do(req)
 	if err != nil {
 		var uerr *url.Error

@@ -12,7 +12,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"strings"
 	"sync"
 	"time"
 
@@ -24,7 +23,8 @@ import (
 type Sender interface {
 	// Name labels the sender in logs and metrics, e.g. "telegram".
 	Name() string
-	Send(ctx context.Context, inc domain.Incident, text string) error
+	// Send delivers inc, rendered for its medium (see Message and caption).
+	Send(ctx context.Context, inc domain.Incident) error
 }
 
 // Outcome of one notification, for the metric.
@@ -141,10 +141,9 @@ func (s *Store) Run(ctx context.Context) error {
 		case <-ctx.Done():
 			return nil
 		case inc := <-s.queue:
-			text := Message(inc)
 			for _, snd := range s.senders {
 				sctx, cancel := context.WithTimeout(ctx, s.cfg.Timeout)
-				err := snd.Send(sctx, inc, text)
+				err := snd.Send(sctx, inc)
 				cancel()
 				if err != nil {
 					s.cfg.Count(snd.Name(), Failed)
@@ -155,17 +154,4 @@ func (s *Store) Run(ctx context.Context) error {
 			}
 		}
 	}
-}
-
-// Message is the one-line text every sender posts.
-func Message(inc domain.Incident) string {
-	var b strings.Builder
-	fmt.Fprintf(&b, "tekel: %s %s %s", inc.Exchange, inc.Symbol, inc.Kind)
-	if inc.Detail != "" {
-		b.WriteString(" — " + inc.Detail)
-	}
-	if !inc.Start.IsZero() && !inc.End.IsZero() {
-		fmt.Fprintf(&b, " (%s → %s UTC)", inc.Start.UTC().Format("2006-01-02 15:04:05"), inc.End.UTC().Format("15:04:05"))
-	}
-	return b.String()
 }
