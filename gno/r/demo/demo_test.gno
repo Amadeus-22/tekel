@@ -58,3 +58,11 @@ func TestHistoryIsBounded(cur realm, t *testing.T) {
 		t.Fatalf("history = %d, want %d", len(history), keep)
 	}
 }
+
+// TestPageLinksTheOracleItUses: the page must point at the oracle version
+// this realm imports, not an older deploy.
+func TestPageLinksTheOracleItUses(t *testing.T) {
+	if out := Render(""); !strings.Contains(out, "](/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/oracle/v2)") {
+		t.Errorf("page does not link oracle/v2:\n%s", out)
+	}
+}
