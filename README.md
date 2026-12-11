@@ -182,7 +182,7 @@ Durations use Go syntax (`500ms`, `30s`, `5m`).
 | `TEKEL_GNO_REMOTE`, `TEKEL_GNO_CHAIN_ID` | onyx-1 testnet | node RPC and chain ID |
 | `TEKEL_GNO_ASSETS` | `BTC/USD,ETH/USD` | assets to publish; each costs one transaction per interval |
 | `TEKEL_GNO_INTERVAL`, `TEKEL_GNO_MAX_AGE` | `60s`, `30s` | publish interval (minimum 10s); streams whose last trade is older are left out |
-| `TEKEL_GNO_GAS_FEE`, `TEKEL_GNO_GAS_WANTED` | `10000ugnot`, `10000000` | flat fee per transaction and its gas limit; on onyx-1 (1 ugnot per 1000 gas) a 3-source `Submit` uses about 7.6M gas |
+| `TEKEL_GNO_GAS_FEE`, `TEKEL_GNO_GAS_WANTED` | `15000ugnot`, `15000000` | flat fee per transaction and its gas limit; on onyx-1 (1 ugnot per 1000 gas) a 3-source `Submit` uses 8–10M gas with two reporters (per-source trust) |
 
 Endpoint URLs, spike, duplicate-window, buffer and shutdown settings are in
 [.env.example](.env.example).

@@ -38,11 +38,11 @@ services:
       TEKEL_LOG_LEVEL: ${TEKEL_LOG_LEVEL:-info}
       TEKEL_GNO_KEY: tekel-reporter2
       TEKEL_GNO_REALM: ${TEKEL_GNO_REALM:?set TEKEL_GNO_REALM in .env for the gno profile}
-      TEKEL_GNO_HOME: ${TEKEL_GNO_HOME:-}
-      TEKEL_GNO_PASSWORD_FILE: ${TEKEL_GNO_PASSWORD_FILE:-}
-      TEKEL_GNO_INTERVAL: ${TEKEL_GNO_INTERVAL:-60s}
-      TEKEL_GNO_GAS_WANTED: ${TEKEL_GNO_GAS_WANTED:-10000000}
-      TEKEL_GNO_GAS_FEE: ${TEKEL_GNO_GAS_FEE:-10000ugnot}
+      TEKEL_GNO_HOME:
+      TEKEL_GNO_PASSWORD_FILE:
+      TEKEL_GNO_INTERVAL:
+      TEKEL_GNO_GAS_WANTED:
+      TEKEL_GNO_GAS_FEE:
     volumes:
       - reporter-data:/var/lib/tekel
     stop_grace_period: 15s
