@@ -1,0 +1,27 @@
+name: gno-balance
+
+# Every 6 hours: do the Gno reporters still hold enough GNOT on the onyx-1
+# testnet to keep publishing? A failed run makes GitHub notify the repository
+# owner, who refills from https://faucet.gno.land. One Submit costs 0.01 GNOT;
+# a reporter at 120s with two assets spends about 14 GNOT a day, so the
+# minimum leaves about two days to react.
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  balance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      MIN_GNOT: "30"
+      # tekel-reporter, tekel-reporter2 (public addresses)
+      REPORTERS: g139v342hd2rxgf8ak7t59kk4w6ut3z9n2kqnuv4 g1tanh77qj8qurzh8d6yefhqtpl647gw5vxulh3x
+    steps:
+      - uses: actions/checkout@v4
+      - name: check reporter balances
+        run: scripts/gno-balance.sh "$MIN_GNOT" $REPORTERS
