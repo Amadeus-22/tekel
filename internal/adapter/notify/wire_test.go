@@ -41,7 +41,7 @@ func TestMessage(t *testing.T) {
 		"Window 08:16:02 → 08:17:03 UTC · detected Thu 10 Dec 2026 08:17:03 UTC · check stale_stream\n" +
 		"Why it matters: No trade arrived for longer than the limit. Quiet hours do this; " +
 		"repeats on one stream point to a stuck feed."
-	if got := Message(quiet()); got != want {
+	if got := Message(quiet(), ""); got != want {
 		t.Fatalf("Message =\n%s\nwant\n%s", got, want)
 	}
 }
@@ -58,7 +58,7 @@ func TestCaption(t *testing.T) {
 		"<b>Why it matters</b>\n" +
 		"No trade arrived for longer than the limit. Quiet hours do this; " +
 		"repeats on one stream point to a stuck feed."
-	if got := caption(quiet()); got != want {
+	if got := caption(quiet(), ""); got != want {
 		t.Fatalf("caption =\n%s\nwant\n%s", got, want)
 	}
 }
@@ -67,7 +67,7 @@ func TestCaption(t *testing.T) {
 func TestCaptionEscapesHTML(t *testing.T) {
 	inc := quiet()
 	inc.Symbol, inc.Detail = "<b>X&Y</b>", "a < b"
-	got := caption(inc)
+	got := caption(inc, "")
 	if strings.Contains(got, "<b>X") || !strings.Contains(got, "&lt;b&gt;X&amp;Y&lt;/b&gt;") || !strings.Contains(got, "A &lt; b.") {
 		t.Fatalf("not escaped:\n%s", got)
 	}
@@ -77,7 +77,7 @@ func TestCaptionEscapesHTML(t *testing.T) {
 func TestCaptionFitsTelegramLimit(t *testing.T) {
 	inc := quiet()
 	inc.Detail = strings.Repeat("é", 3000)
-	if n := utf8.RuneCountInString(caption(inc)); n > 1024 {
+	if n := utf8.RuneCountInString(caption(inc, strings.Repeat("f", 5000))); n > 1024 {
 		t.Fatalf("caption is %d characters", n)
 	}
 }
@@ -85,7 +85,7 @@ func TestCaptionFitsTelegramLimit(t *testing.T) {
 func TestStoryWithoutWindow(t *testing.T) {
 	inc := domain.Incident{Exchange: "mercadobitcoin", Symbol: "BTC-BRL", Kind: domain.KindDuplicate,
 		DetectedAt: time.Date(2026, 12, 10, 8, 0, 0, 0, time.UTC), TradeID: 42, Detail: "trade 42 seen twice"}
-	got := caption(inc)
+	got := caption(inc, "")
 	for _, want := range []string{"<b>Mercado Bitcoin BTC-BRL sent the same trade twice</b>", "<b>Trade:</b> 42"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("caption lacks %q:\n%s", want, got)
@@ -107,5 +107,16 @@ func TestDuration(t *testing.T) {
 		if got := duration(d); got != want {
 			t.Errorf("duration(%s) = %q, want %q", d, got, want)
 		}
+	}
+}
+
+// The footer (TEKEL_ALERT_FOOTER) closes the story in both renderings.
+func TestFooterClosesTheStory(t *testing.T) {
+	footer := "🛠 Market-data monitoring <for hire>"
+	if got := caption(quiet(), footer); !strings.HasSuffix(got, "stuck feed.\n\n🛠 Market-data monitoring &lt;for hire&gt;") {
+		t.Errorf("caption does not end with the escaped footer:\n%s", got)
+	}
+	if got := Message(quiet(), footer); !strings.HasSuffix(got, "stuck feed.\n"+footer) {
+		t.Errorf("message does not end with the footer:\n%s", got)
 	}
 }
