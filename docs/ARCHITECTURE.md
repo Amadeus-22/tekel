@@ -96,7 +96,7 @@ flowchart LR
 | `internal/adapter/wsconn/wstest` | local WebSocket test server (test helper, like `httptest`) |
 | `internal/adapter/feedtest` | feed test helpers: `FastConn` (millisecond backoff), `Collect` (run a feed until it emitted n events) |
 | `internal/adapter/cmc` | CoinMarketCap Pro API client (`/v2/cryptocurrency/quotes/latest`), implements `app.ReferenceSource`; keeps the best-ranked coin per symbol; key only in a header |
-| `internal/adapter/notify` | alerts: decorates `IncidentStore` (save first, then queue), bounded queue drained by one goroutine, per stream and kind rate limit; senders `Webhook` (Slack, Discord, generic JSON) and `Telegram` |
+| `internal/adapter/notify` | alerts: decorates `IncidentStore` (save first, then queue), bounded queue drained by one goroutine, per stream and kind rate limit; senders `Webhook` (Slack, Discord, generic JSON) and `Telegram` (the kind's card with an HTML caption); `wire.go` holds the alert wording once for both |
 | `internal/adapter/gno` | `app.PricePublisher` over the `gnokey` binary: one `Submit` transaction per asset, quotes encoded `source=price@unix` at 8 decimals, password on stdin, the realm's reason (`Data:` line) as the error; the only package that knows Gno; fixtures recorded from gnodev in `testdata/` |
 | `internal/adapter/sqlite` | `IncidentStore` + incident query, schema, readiness ping |
 | `internal/adapter/leanfs` | `BarSink` writing LEAN zips atomically (temp file + rename), continues a day after restart; `Source` (read-only `LeanSource` over a folder or one zip) |

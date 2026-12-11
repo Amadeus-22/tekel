@@ -1,0 +1,101 @@
+{
+  "ok": true,
+  "result": {
+    "message_id": 1,
+    "from": {
+      "id": 1000000001,
+      "is_bot": true,
+      "first_name": "tekel",
+      "username": "example_tekel_bot"
+    },
+    "chat": {
+      "id": 1000000002,
+      "first_name": "Operator",
+      "type": "private"
+    },
+    "date": 1797016075,
+    "photo": [
+      {
+        "file_id": "FILE_ID_0",
+        "file_unique_id": "UNIQUE_0",
+        "file_size": 1038,
+        "width": 90,
+        "height": 45
+      },
+      {
+        "file_id": "FILE_ID_1",
+        "file_unique_id": "UNIQUE_1",
+        "file_size": 9945,
+        "width": 320,
+        "height": 160
+      },
+      {
+        "file_id": "FILE_ID_2",
+        "file_unique_id": "UNIQUE_2",
+        "file_size": 33024,
+        "width": 800,
+        "height": 400
+      },
+      {
+        "file_id": "FILE_ID_3",
+        "file_unique_id": "UNIQUE_3",
+        "file_size": 53967,
+        "width": 1280,
+        "height": 640
+      }
+    ],
+    "caption": "📰 TEKEL WIRE · Thu 10 Dec 2026, 08:17 UTC\n\nKraken ETH/USD went quiet for 61 seconds\nNo trade for 1m0.913s (threshold 1m0s).\n\nExchange: Kraken\nPair: ETH/USD\nCheck: stale_stream\nWindow: 08:16:02 → 08:17:03 UTC (61 seconds)\nDetected: 08:17:03 UTC\n\nWhy it matters\nNo trade arrived for longer than the limit. Quiet hours do this; repeats on one stream point to a stuck feed.",
+    "caption_entities": [
+      {
+        "offset": 0,
+        "length": 13,
+        "type": "bold"
+      },
+      {
+        "offset": 44,
+        "length": 40,
+        "type": "bold"
+      },
+      {
+        "offset": 85,
+        "length": 39,
+        "type": "italic"
+      },
+      {
+        "offset": 126,
+        "length": 9,
+        "type": "bold"
+      },
+      {
+        "offset": 143,
+        "length": 5,
+        "type": "bold"
+      },
+      {
+        "offset": 157,
+        "length": 6,
+        "type": "bold"
+      },
+      {
+        "offset": 164,
+        "length": 12,
+        "type": "code"
+      },
+      {
+        "offset": 177,
+        "length": 7,
+        "type": "bold"
+      },
+      {
+        "offset": 222,
+        "length": 9,
+        "type": "bold"
+      },
+      {
+        "offset": 246,
+        "length": 14,
+        "type": "bold"
+      }
+    ]
+  }
+}
