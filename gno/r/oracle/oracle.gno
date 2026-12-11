@@ -37,10 +37,16 @@ const (
 
 var (
 	admin     = ownable.NewWithAddress("g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj")
-	reporters avl.Tree // address → true
+	reporters avl.Tree // address → *reporter
 	rules     = quality.DefaultConfig()
 	feeds     avl.Tree // asset ("BTC/USD") → *feed
 )
+
+// reporter is what the page shows about one reporter's health.
+type reporter struct {
+	last    int64 // block time of the last Submit; 0 = never
+	submits int
+}
 
 // feed holds the last quote of every reporter/source pair for one asset.
 type feed struct {
@@ -57,7 +63,8 @@ type feed struct {
 // A quote older than the one already stored for the same source is skipped.
 func Submit(cur realm, asset, quotes string) {
 	caller := callerOf(cur)
-	if !reporters.Has(caller.String()) {
+	v := reporters.Get(caller.String())
+	if v == nil {
 		panic("oracle: caller is not a reporter")
 	}
 	checkAsset(asset)
@@ -72,6 +79,8 @@ func Submit(cur realm, asset, quotes string) {
 			f.judge(q.Source, now)
 		}
 	}
+	rep := v.(*reporter)
+	rep.last, rep.submits = now, rep.submits+1
 }
 
 // --- consumers ----------------------------------------------------------------
@@ -97,7 +106,7 @@ func AddReporter(cur realm, addr address) {
 		panic("oracle: invalid address")
 	}
 	if !reporters.Has(addr.String()) {
-		reporters.Set(addr.String(), true)
+		reporters.Set(addr.String(), &reporter{})
 		chain.Emit("ReporterAdded", "reporter", addr.String(), "by", by.String())
 	}
 }
