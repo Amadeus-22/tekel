@@ -202,6 +202,55 @@ and each stream gets at most one message per kind per minute. Outcomes are count
 in `tekel_alerts_total{sender,outcome}`. With no sender configured, nothing leaves
 the process.
 
+## Gno price oracle
+
+Tekel can also publish the prices it validates to an oracle on the gno.land
+testnet (onyx-1). A Gno contract then gets a price that was checked twice:
+off-chain by Tekel, and again on-chain by the oracle, which never hands out a
+bare number. Code in [gno/](gno/).
+
+- Live oracle: [r/g15ldec…/oracle/v2](https://onyx.testnets.gno.land/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/oracle/v2)
+- A contract that uses it: [r/g15ldec…/demo/v2](https://onyx.testnets.gno.land/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/demo/v2)
+
+How the oracle judges a price ([gno/p/quality](gno/p/quality)):
+
+- **Median** of the fresh quotes; a quote counts for 180 s.
+- **OK** only with at least 2 fresh sources within 1% of each other.
+  Otherwise the answer says why: `no fresh quotes`, `too few fresh sources`
+  or `sources disagree`.
+- **Confidence** (0–100): how many sources are fresh, times how closely they agree.
+- **Trust per source.** Each new quote is compared with the median of the
+  others. A source that misses three times in a row is left out until it
+  agrees again, so one off-market feed cannot block the price and recovery
+  needs no admin.
+- **Roles.** The admin manages reporters and rules, and every change is an
+  event. Reporters can only `Submit`. The page shows each reporter's last
+  submit.
+
+Use it from a realm:
+
+```go
+import "gno.land/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/oracle/v2"
+
+price, at, confidence, ok := oracle.GetPrice("BTC/USD") // 8 decimals
+if !ok || confidence < 80 {
+	panic("no safe price") // oracle.Check("BTC/USD").Reason says why
+}
+```
+
+[gno/r/demo](gno/r/demo) does exactly this and lists its accepted and refused
+decisions on its page.
+
+To run a reporter:
+
+1. Set `TEKEL_GNO_REALM` and the key settings (see [Configuration](#configuration)).
+2. The admin adds your address with `AddReporter`.
+
+The public instance runs two reporters, each with its own key and exchange
+connections. On the testnet a `Submit` costs about 0.015 GNOT;
+[scripts/gno-balance.sh](scripts/gno-balance.sh) runs every 6 hours in CI and
+fails before a reporter runs dry. `make gno-test` runs the Gno tests.
+
 ## HTTP API and metrics
 
 | Endpoint | Returns |
