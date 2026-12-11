@@ -210,7 +210,7 @@ off-chain by Tekel, and again on-chain by the oracle, which never hands out a
 bare number. Code in [gno/](gno/).
 
 - Live oracle: [r/g15ldec…/oracle/v2](https://onyx.testnets.gno.land/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/oracle/v2)
-- A contract that uses it: [r/g15ldec…/demo/v2](https://onyx.testnets.gno.land/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/demo/v2)
+- A contract that uses it: [r/g15ldec…/demo/v3](https://onyx.testnets.gno.land/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/demo/v3)
 
 How the oracle judges a price ([gno/p/quality](gno/p/quality)):
 
