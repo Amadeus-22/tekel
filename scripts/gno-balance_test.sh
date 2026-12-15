@@ -20,4 +20,8 @@ check "never funded" 1 "g1empty 0 GNOT LOW (minimum 1)" 1 g1empty
 check "one low address fails the run" 1 "g1empty 0 GNOT LOW" 10 g1funded g1empty
 check "usage" 2 "usage:" 10
 check "unreadable answer is an error, not a zero balance" 3 "g1missing: no balance in the RPC answer" 1 g1missing
+# The scheduled run must warn while there is still time to reach the faucet:
+# each reporter spends about 26 GNOT a day, so 48 GNOT is under two days.
+min=$(grep -oE 'MIN_GNOT: "[0-9]+"' ../.github/workflows/gno-balance.yml | grep -oE '[0-9]+')
+check "workflow minimum flags a reporter with under two days of gas" 1 "g1funded 48.0435 GNOT LOW" "$min" g1funded
 exit $fail
