@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestGetDecodesAnyStatusAndSendsHeaders(t *testing.T) {
@@ -34,5 +35,33 @@ func TestGetFailsOnABodyThatIsNotJSON(t *testing.T) {
 	_, err := Get(context.Background(), nil, srv.URL, nil, &out)
 	if err == nil || !strings.Contains(err.Error(), "HTTP 502") {
 		t.Fatalf("err = %v, want a decode error naming HTTP 502", err)
+	}
+}
+
+// A nil client must not mean "wait forever": a server that accepts the
+// connection and never answers would otherwise hang the caller.
+func TestGetWithNilClientTimesOut(t *testing.T) {
+	release := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { <-release }))
+	defer srv.Close()
+	defer close(release)
+
+	saved := defaultClient.Timeout
+	defaultClient.Timeout = 50 * time.Millisecond
+	defer func() { defaultClient.Timeout = saved }()
+
+	done := make(chan error, 1)
+	go func() {
+		var out map[string]any
+		_, err := Get(context.Background(), nil, srv.URL, nil, &out)
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		if err == nil {
+			t.Fatal("Get with a nil client returned no error from a server that never answers")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("Get with a nil client did not time out")
 	}
 }
