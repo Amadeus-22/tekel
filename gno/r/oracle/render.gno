@@ -16,6 +16,7 @@ func Render(_ string) string {
 	b.WriteString("# Tekel Oracle\n\n")
 	b.WriteString("Crypto prices measured by [Tekel](https://github.com/Amadeus-22/tekel) reporters on public exchanges, ")
 	b.WriteString("checked on-chain before use: median of independent sources, freshness and agreement.\n\n")
+	writeUsage(&b)
 
 	if feeds.Size() == 0 {
 		b.WriteString("_No prices yet._\n\n")
@@ -60,6 +61,21 @@ func Render(_ string) string {
 	})
 	b.WriteString("\n## Admin\n\n`" + Admin() + "`\n")
 	return b.String()
+}
+
+// writeUsage tells a developer how to call the oracle from another realm and
+// how to read confidence.
+func writeUsage(b *strings.Builder) {
+	b.WriteString("## Use it in your realm\n\n```go\n")
+	b.WriteString("import \"" + Path + "\"\n\n")
+	b.WriteString("price, at, confidence, ok := oracle.GetPrice(\"BTC/USD\")\n")
+	b.WriteString("if !ok || confidence < 80 {\n\tpanic(\"price not trusted\") // stale, too few sources or sources disagree\n}\n")
+	b.WriteString("// price has " + strconv.Itoa(Decimals) + " decimals; at is the unix time of the price\n```\n\n")
+	b.WriteString("`oracle.Check(asset)` returns the full verdict, including why a price is not OK.\n\n")
+	b.WriteString("## What confidence means\n\n")
+	b.WriteString("Confidence (0-100%) is the share of sources that are fresh, times how well they agree. ")
+	b.WriteString("100% means every source reported recently and agrees with the median. ")
+	b.WriteString("Act only when the status is OK, and pick your own confidence floor: the example above refuses anything under 80%.\n\n")
 }
 
 // FormatPrice renders a scaled price with its decimals, trailing zeros cut.

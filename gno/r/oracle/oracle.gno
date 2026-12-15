@@ -24,6 +24,10 @@ import (
 	"gno.land/p/nt/ownable/v0"
 )
 
+// Path is this realm's import path, as in gnomod.toml; the page shows it to
+// developers. (This Gno version has no safe way to read it at run time.)
+const Path = "gno.land/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/oracle/v2"
+
 // Decimals of every price: 1 USD = 100000000.
 const Decimals = 8
 
