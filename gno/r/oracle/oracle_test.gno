@@ -267,3 +267,22 @@ func TestRender(cur realm, t *testing.T) {
 		}
 	}
 }
+
+// A developer landing on the page should be able to use the oracle without
+// reading the source: the import path, the call and what confidence means.
+func TestRenderTellsHowToUseIt(t *testing.T) {
+	reset()
+	out := Render("")
+	for _, want := range []string{
+		"## Use it in your realm",
+		`import "gno.land/r/g15ldecwnsnkxr4c7y9zzmetnrqt008ckj8myphj/oracle/v2"`,
+		`price, at, confidence, ok := oracle.GetPrice("BTC/USD")`,
+		"if !ok || confidence < 80",
+		"8 decimals",
+		"## What confidence means",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("render lacks %q:\n%s", want, out)
+		}
+	}
+}
