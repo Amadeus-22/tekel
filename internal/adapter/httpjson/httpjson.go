@@ -10,14 +10,20 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 )
 
 // MaxBody caps how much of a response is read.
 const MaxBody = 4 << 20
 
+// defaultClient serves callers that pass no client. Unlike
+// http.DefaultClient it has a timeout, so a server that never answers
+// cannot hang the caller.
+var defaultClient = &http.Client{Timeout: 15 * time.Second}
+
 // Get requests url with headers and decodes the JSON body into out, whatever
 // the status code, which it returns. A body that is not JSON is an error
-// naming the status. A nil client means http.DefaultClient.
+// naming the status. A nil client means a client with a 15s timeout.
 func Get(ctx context.Context, c *http.Client, url string, headers map[string]string, out any) (int, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
@@ -28,7 +34,7 @@ func Get(ctx context.Context, c *http.Client, url string, headers map[string]str
 		req.Header.Set(k, v)
 	}
 	if c == nil {
-		c = http.DefaultClient
+		c = defaultClient
 	}
 	resp, err := c.Do(req)
 	if err != nil {
