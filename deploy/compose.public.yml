@@ -50,6 +50,45 @@ services:
     stop_grace_period: 15s
     cpus: 0.3
 
+  # Mainnet reporters (profile gno-mainnet): the same two keys publish to the
+  # same realm path on gnoland-1, every 30 minutes so the GNOT the hackathon
+  # organizers sent lasts past judging (about 2.2 GNOT a day each). Each has
+  # its own volume holding a copy of its keybase under gno/, and like the
+  # testnet reporter it reads no .env.
+  reporter-mainnet:
+    <<: *tekel
+    profiles: [gno-mainnet]
+    restart: unless-stopped
+    environment: &mainnet
+      TEKEL_LOG_LEVEL: ${TEKEL_LOG_LEVEL:-info}
+      TEKEL_GNO_KEY: tekel-reporter
+      TEKEL_GNO_REALM: ${TEKEL_GNO_REALM:?set TEKEL_GNO_REALM in .env for the gno-mainnet profile}
+      TEKEL_GNO_REMOTE: https://rpc.gno.land:443
+      TEKEL_GNO_CHAIN_ID: gnoland-1
+      TEKEL_GNO_INTERVAL: 30m
+      TEKEL_GNO_HOME:
+      TEKEL_GNO_PASSWORD_FILE:
+      TEKEL_GNO_ASSETS:
+      TEKEL_GNO_BOOKS:
+      TEKEL_GNO_GAS_WANTED:
+      TEKEL_GNO_GAS_FEE:
+    volumes:
+      - reporter-mainnet-data:/var/lib/tekel
+    stop_grace_period: 15s
+    cpus: 0.3
+
+  reporter2-mainnet:
+    <<: *tekel
+    profiles: [gno-mainnet]
+    restart: unless-stopped
+    environment:
+      <<: *mainnet
+      TEKEL_GNO_KEY: tekel-reporter2
+    volumes:
+      - reporter2-mainnet-data:/var/lib/tekel
+    stop_grace_period: 15s
+    cpus: 0.3
+
   prometheus:
     mem_limit: 192m
     cpus: 0.3
@@ -84,3 +123,5 @@ volumes:
   caddy-data:
   caddy-config:
   reporter-data:
+  reporter-mainnet-data:
+  reporter2-mainnet-data:
